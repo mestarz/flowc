@@ -8,6 +8,18 @@ Stage 1 负责将大量原始输入整理成结构化的 **Story Material Pack /
 
 ---
 
+## 输入
+
+Stage 1 支持输入文件或目录。
+
+```text
+storyc stage1 sources/characters.md sources/world/
+```
+
+当输入为目录时，Orchestrator 递归读取目录下的普通文件，并跳过 `.storyc/` 运行产物目录。
+
+---
+
 ## 工作目录
 
 所有中间产物写入当前执行命令目录下：

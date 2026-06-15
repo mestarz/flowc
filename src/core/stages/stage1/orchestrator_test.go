@@ -127,6 +127,45 @@ func TestSplitSourcesCreatesFiveHundredLineChunks(t *testing.T) {
 	}
 }
 
+func TestSplitSourcesExpandsDirectoryInputs(t *testing.T) {
+	dir := t.TempDir()
+	sourceDir := filepath.Join(dir, "story")
+	nestedDir := filepath.Join(sourceDir, "nested")
+	stageDir := filepath.Join(sourceDir, ".storyc", "stage1")
+	for _, path := range []string{nestedDir, stageDir} {
+		if err := os.MkdirAll(path, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.WriteFile(filepath.Join(sourceDir, "b.md"), []byte("角色：B\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(nestedDir, "a.md"), []byte("角色：A\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(stageDir, "ignored.md"), []byte("角色：忽略\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	chunkDir := filepath.Join(dir, "chunks")
+	if err := os.MkdirAll(chunkDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	chunks, sources, err := splitSources([]string{sourceDir}, chunkDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(chunks) != 2 {
+		t.Fatalf("chunk count = %d, want 2", len(chunks))
+	}
+	if !strings.HasSuffix(sources[0].Path, "b.md") {
+		t.Fatalf("first source = %q, want b.md", sources[0].Path)
+	}
+	if strings.Contains(chunks[0].Source, ".storyc") || strings.Contains(chunks[1].Source, ".storyc") {
+		t.Fatalf("chunks include .storyc output: %#v", chunks)
+	}
+}
+
 func assertFileContains(t *testing.T, path string, want string) {
 	t.Helper()
 	data, err := os.ReadFile(path)

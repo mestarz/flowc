@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -99,8 +100,12 @@ func createDirs(dirs map[string]string) error {
 
 func splitSources(paths []string, chunkDir string) ([]Chunk, []SourceInfo, error) {
 	var chunks []Chunk
-	sources := make([]SourceInfo, 0, len(paths))
-	for sourceIndex, sourcePath := range paths {
+	sourcePaths, err := expandSourcePaths(paths)
+	if err != nil {
+		return nil, nil, err
+	}
+	sources := make([]SourceInfo, 0, len(sourcePaths))
+	for sourceIndex, sourcePath := range sourcePaths {
 		text, err := os.ReadFile(sourcePath)
 		if err != nil {
 			return nil, nil, err
@@ -134,6 +139,51 @@ func splitSources(paths []string, chunkDir string) ([]Chunk, []SourceInfo, error
 		sources = append(sources, source)
 	}
 	return chunks, sources, nil
+}
+
+func expandSourcePaths(paths []string) ([]string, error) {
+	var files []string
+	for _, path := range paths {
+		info, err := os.Stat(path)
+		if err != nil {
+			return nil, err
+		}
+		if !info.IsDir() {
+			files = append(files, path)
+			continue
+		}
+		dirFiles, err := filesInDir(path)
+		if err != nil {
+			return nil, err
+		}
+		files = append(files, dirFiles...)
+	}
+	sort.Strings(files)
+	return files, nil
+}
+
+func filesInDir(root string) ([]string, error) {
+	var files []string
+	err := filepath.WalkDir(root, func(path string, entry os.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if entry.IsDir() {
+			if entry.Name() == ".storyc" {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		info, err := entry.Info()
+		if err != nil {
+			return err
+		}
+		if info.Mode().IsRegular() {
+			files = append(files, path)
+		}
+		return nil
+	})
+	return files, err
 }
 
 func sourceLines(text string) []string {
