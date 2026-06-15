@@ -21,6 +21,22 @@ Stage 2 不生成具体事件节点、不写正文细节、不导出代码。它
 
 ---
 
+## Agent 选择
+
+CLI 默认使用本地基线 Agent：
+
+```text
+storyc stage2 主线目标
+```
+
+需要调用本机 Codex CLI 时，使用全局参数：
+
+```text
+storyc --agent codex stage2 主线目标
+```
+
+---
+
 ## 输出
 
 ```text

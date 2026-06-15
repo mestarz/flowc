@@ -38,6 +38,22 @@ Stage 3 不重新读取 Stage 1 材料，不直接读取原始文档，也不直
 
 ---
 
+## Agent 选择
+
+CLI 默认使用本地基线 Agent：
+
+```text
+storyc stage3
+```
+
+需要调用本机 Codex CLI 时，使用全局参数：
+
+```text
+storyc --agent codex stage3
+```
+
+---
+
 ## 输出
 
 ```text

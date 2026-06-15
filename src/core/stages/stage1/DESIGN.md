@@ -20,6 +20,22 @@ storyc stage1 sources/characters.md sources/world/
 
 ---
 
+## Agent 选择
+
+CLI 默认使用本地基线 Agent：
+
+```text
+storyc stage1 story/
+```
+
+需要调用本机 Codex CLI 时，使用全局参数：
+
+```text
+storyc --agent codex stage1 story/
+```
+
+---
+
 ## 工作目录
 
 所有中间产物写入当前执行命令目录下：
