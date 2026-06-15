@@ -34,6 +34,8 @@ storyc stage1 story/
 storyc --agent codex stage1 story/
 ```
 
+CLI 会将 Agent 任务状态输出到 stderr，例如 split/review/conflict 的开始、完成、失败和耗时；stdout 保留最终产物路径，便于脚本读取。
+
 ---
 
 ## 配置

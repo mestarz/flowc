@@ -119,30 +119,30 @@ func runStage3(config cliConfig) {
 
 func stage1Agent(agentName string) agent.Agent {
 	if agentName == "codex" {
-		return codex.NewClient()
+		return newStatusAgent("stage1", agentName, codex.NewClient())
 	}
 	if agentName == "local" {
-		return stage1.NewLocalAgent()
+		return newStatusAgent("stage1", agentName, stage1.NewLocalAgent())
 	}
 	panic("unknown agent: " + agentName)
 }
 
 func stage2Agent(agentName string) agent.Agent {
 	if agentName == "codex" {
-		return codex.NewClient()
+		return newStatusAgent("stage2", agentName, codex.NewClient())
 	}
 	if agentName == "local" {
-		return stage2.NewLocalAgent()
+		return newStatusAgent("stage2", agentName, stage2.NewLocalAgent())
 	}
 	panic("unknown agent: " + agentName)
 }
 
 func stage3Agent(agentName string) agent.Agent {
 	if agentName == "codex" {
-		return codex.NewClient()
+		return newStatusAgent("stage3", agentName, codex.NewClient())
 	}
 	if agentName == "local" {
-		return stage3.NewLocalAgent()
+		return newStatusAgent("stage3", agentName, stage3.NewLocalAgent())
 	}
 	panic("unknown agent: " + agentName)
 }
