@@ -51,10 +51,10 @@ func localSplit(prompt string) SplitOutput {
 		if line == "" {
 			continue
 		}
-		lineNumber := chunk.StartLine + index
+		source, lineNumber := chunkSourceLine(chunk, index)
 		evidence := Evidence{
 			Text:       line,
-			Source:     chunk.Source,
+			Source:     source,
 			Lines:      []int{lineNumber, lineNumber},
 			Confidence: "high",
 		}
@@ -84,7 +84,7 @@ func localSplit(prompt string) SplitOutput {
 		fact := MaterialFact{
 			ID:         fmt.Sprintf("%s_fact_%04d", chunk.ID, lineNumber),
 			Text:       line,
-			Kind:       factKind(chunk.Source, line),
+			Kind:       factKind(source, line),
 			Evidence:   []Evidence{evidence},
 			Confidence: "high",
 		}
@@ -110,6 +110,20 @@ func localSplit(prompt string) SplitOutput {
 		}
 	}
 	return output
+}
+
+func chunkSourceLine(chunk Chunk, lineIndex int) (string, int) {
+	if len(chunk.Parts) == 0 {
+		return chunk.Source, chunk.StartLine + lineIndex
+	}
+	for _, part := range chunk.Parts {
+		textLine := lineIndex + 1
+		if textLine >= part.TextStartLine && textLine <= part.TextEndLine {
+			return part.Source, part.StartLine + textLine - part.TextStartLine
+		}
+	}
+	last := chunk.Parts[len(chunk.Parts)-1]
+	return last.Source, last.EndLine
 }
 
 func localReview(prompt string) ReviewOutput {

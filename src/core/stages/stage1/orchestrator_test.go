@@ -27,7 +27,7 @@ func (f *fakeAgent) Run(ctx context.Context, req agent.TaskRequest) (*agent.Task
 		return &agent.TaskResult{LastMessage: `{"findings":[],"conflicts":[],"questions":[]}`}, nil
 	case strings.Contains(req.Prompt, "拆分 Agent"):
 		return &agent.TaskResult{LastMessage: `{
-			"chunkId": "src_001_chunk_0001",
+			"chunkId": "",
 			"characters": [{
 				"name": "薇蕾塔",
 				"summary": "不能被写成普通求救者",
@@ -86,22 +86,22 @@ func TestRunWritesStage1Outputs(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	assertFileContains(t, filepath.Join(dir, ".storyc", "stage1", "chunks", "src_001_chunk_0001.json"), `"startLine": 1`)
-	assertFileContains(t, filepath.Join(dir, ".storyc", "stage1", "chunks", "src_001_chunk_0001.json"), `"endLine": 1`)
+	assertFileContains(t, filepath.Join(dir, ".storyc", "stage1", "chunks", "chunk_0001.json"), `"startLine": 1`)
+	assertFileContains(t, filepath.Join(dir, ".storyc", "stage1", "chunks", "chunk_0001.json"), `"endLine": 1`)
 	assertFileContains(t, result.MaterialPackPath, `characters:`)
-	assertFileContains(t, result.SourceMapPath, `src_001_chunk_0001`)
+	assertFileContains(t, result.SourceMapPath, `chunk_0001`)
 	assertFileContains(t, result.OpenQuestionPath, `[]`)
 	assertFileContains(t, filepath.Join(dir, ".storyc", "stage1", "decisions", "decision_log.md"), `保留 canon 材料`)
 }
 
-func TestSplitSourcesCreatesFiveHundredLineChunks(t *testing.T) {
+func TestSplitSourcesPacksSmallFiles(t *testing.T) {
 	dir := t.TempDir()
-	sourcePath := filepath.Join(dir, "long.md")
-	lines := make([]string, 501)
-	for index := range lines {
-		lines[index] = "line"
+	firstPath := filepath.Join(dir, "a.md")
+	secondPath := filepath.Join(dir, "b.md")
+	if err := os.WriteFile(firstPath, []byte("角色：A\n"), 0o644); err != nil {
+		t.Fatal(err)
 	}
-	if err := os.WriteFile(sourcePath, []byte(strings.Join(lines, "\n")), 0o644); err != nil {
+	if err := os.WriteFile(secondPath, []byte("角色：B\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 
@@ -109,21 +109,24 @@ func TestSplitSourcesCreatesFiveHundredLineChunks(t *testing.T) {
 	if err := os.MkdirAll(chunkDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	chunks, sources, err := splitSources([]string{sourcePath}, chunkDir, DefaultConfig)
+	chunks, sources, err := splitSources([]string{firstPath, secondPath}, chunkDir, DefaultConfig)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(chunks) != 2 {
-		t.Fatalf("chunk count = %d, want 2", len(chunks))
+	if len(chunks) != 1 {
+		t.Fatalf("chunk count = %d, want 1", len(chunks))
 	}
-	if chunks[0].StartLine != 1 || chunks[0].EndLine != 500 {
-		t.Fatalf("first chunk lines = %d-%d, want 1-500", chunks[0].StartLine, chunks[0].EndLine)
+	if len(chunks[0].Parts) != 2 {
+		t.Fatalf("chunk parts = %d, want 2", len(chunks[0].Parts))
 	}
-	if chunks[1].StartLine != 501 || chunks[1].EndLine != 501 {
-		t.Fatalf("second chunk lines = %d-%d, want 501-501", chunks[1].StartLine, chunks[1].EndLine)
+	if chunks[0].Source != "multiple" {
+		t.Fatalf("chunk source = %q, want multiple", chunks[0].Source)
 	}
-	if len(sources[0].Chunks) != 2 {
-		t.Fatalf("source chunks = %d, want 2", len(sources[0].Chunks))
+	if chunks[0].Parts[0].TextStartLine != 1 || chunks[0].Parts[1].TextStartLine != 2 {
+		t.Fatalf("part text lines = %#v, want second part to start at chunk text line 2", chunks[0].Parts)
+	}
+	if sources[0].Chunks[0] != chunks[0].ID || sources[1].Chunks[0] != chunks[0].ID {
+		t.Fatalf("source chunks do not point to packed chunk: %#v", sources)
 	}
 }
 
@@ -155,18 +158,18 @@ func TestSplitSourcesExpandsDirectoryInputs(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(chunks) != 2 {
-		t.Fatalf("chunk count = %d, want 2", len(chunks))
+	if len(chunks) != 1 {
+		t.Fatalf("chunk count = %d, want 1", len(chunks))
 	}
 	if !strings.HasSuffix(sources[0].Path, "b.md") {
 		t.Fatalf("first source = %q, want b.md", sources[0].Path)
 	}
-	if strings.Contains(chunks[0].Source, ".storyc") || strings.Contains(chunks[1].Source, ".storyc") {
+	if strings.Contains(chunks[0].Text, "忽略") {
 		t.Fatalf("chunks include .storyc output: %#v", chunks)
 	}
 }
 
-func TestSplitSourcesUsesConfig(t *testing.T) {
+func TestSplitSourcesKeepsSingleFileWholeWhenOverTarget(t *testing.T) {
 	dir := t.TempDir()
 	sourcePath := filepath.Join(dir, "source.md")
 	if err := os.WriteFile(sourcePath, []byte("1\n2\n3\n"), 0o644); err != nil {
@@ -177,15 +180,52 @@ func TestSplitSourcesUsesConfig(t *testing.T) {
 	if err := os.MkdirAll(chunkDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	chunks, _, err := splitSources([]string{sourcePath}, chunkDir, Config{MaxChunkLines: 2})
+	chunks, _, err := splitSources([]string{sourcePath}, chunkDir, Config{
+		ChunkTargetTokens:   1,
+		ChunkTargetLines:    2,
+		MaxSingleFileTokens: 100,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(chunks) != 1 {
+		t.Fatalf("chunk count = %d, want 1", len(chunks))
+	}
+	if chunks[0].StartLine != 1 || chunks[0].EndLine != 3 {
+		t.Fatalf("chunk lines = %d-%d, want 1-3", chunks[0].StartLine, chunks[0].EndLine)
+	}
+}
+
+func TestSplitSourcesSplitsSingleFileOverMaxTokens(t *testing.T) {
+	dir := t.TempDir()
+	sourcePath := filepath.Join(dir, "source.md")
+	if err := os.WriteFile(sourcePath, []byte("aaaa\naaaa\naaaa\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	chunkDir := filepath.Join(dir, "chunks")
+	if err := os.MkdirAll(chunkDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	chunks, sources, err := splitSources([]string{sourcePath}, chunkDir, Config{
+		ChunkTargetTokens:   1,
+		ChunkTargetLines:    1,
+		MaxSingleFileTokens: 2,
+	})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(chunks) != 2 {
 		t.Fatalf("chunk count = %d, want 2", len(chunks))
 	}
-	if chunks[0].EndLine != 2 {
-		t.Fatalf("first chunk end = %d, want 2", chunks[0].EndLine)
+	if chunks[0].StartLine != 1 || chunks[0].EndLine != 2 {
+		t.Fatalf("first chunk lines = %d-%d, want 1-2", chunks[0].StartLine, chunks[0].EndLine)
+	}
+	if chunks[1].StartLine != 3 || chunks[1].EndLine != 3 {
+		t.Fatalf("second chunk lines = %d-%d, want 3-3", chunks[1].StartLine, chunks[1].EndLine)
+	}
+	if len(sources[0].Chunks) != 2 {
+		t.Fatalf("source chunks = %d, want 2", len(sources[0].Chunks))
 	}
 }
 

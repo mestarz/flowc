@@ -49,8 +49,10 @@ src/core/stages/stage1/config.go
 当前配置项：
 
 ```text
-MaxChunkLines  # 每个 chunk 的最大行数，默认 500
-SkipDirs       # 目录输入时跳过的目录名，默认 .storyc
+ChunkTargetTokens   # 常规 chunk 目标 token 上限，默认 12000，使用近似估算
+ChunkTargetLines    # 常规 chunk 目标行数上限，默认 1000
+MaxSingleFileTokens # 单文件保持完整的最大 token 上限，默认 64000
+SkipDirs            # 目录输入时跳过的目录名，默认 .storyc
 ```
 
 配置通过修改 `DefaultConfig` 变量并重新编译生效；运行时不读取外部 config.yaml，也不通过 Request 传入配置。
@@ -84,16 +86,20 @@ SkipDirs       # 目录输入时跳过的目录名，默认 .storyc
 切分规则：
 
 ```text
-每个 chunk 最多 500 行
-保留 source path、起止行号、hash
+优先将多个小文件打包到同一个 chunk
+常规 chunk 尽量不超过 12000 token 或 1000 行
+token 使用近似估算：非 ASCII 字符按 1 token，ASCII 按约 4 字符 1 token
+单个文件超过常规上限时不拆分，整体进入一个 chunk
+单个文件超过 64000 token 时，才按行切分为多个 chunk
+chunk 使用 parts 保留每个原始片段的 source path、原始起止行号、chunk.text 内起止行号、hash、token 估计和行数
 chunk 可并行处理
 ```
 
 示例：
 
 ```text
-.storyc/stage1/chunks/src_001_chunk_0001.json
-.storyc/stage1/chunks/src_001_chunk_0002.json
+.storyc/stage1/chunks/chunk_0001.json
+.storyc/stage1/chunks/chunk_0002.json
 ```
 
 每个 chunk 独立进入拆分 Agent，最后由 Orchestrator 合并结果。

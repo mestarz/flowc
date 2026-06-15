@@ -22,12 +22,27 @@ type Result struct {
 
 // Chunk 是原始输入切分后的最小处理单元。
 type Chunk struct {
-	ID        string `json:"id"`
-	Source    string `json:"source"`
-	StartLine int    `json:"startLine"`
-	EndLine   int    `json:"endLine"`
-	Hash      string `json:"hash"`
-	Text      string `json:"text"`
+	ID            string      `json:"id"`
+	Source        string      `json:"source"`
+	StartLine     int         `json:"startLine"`
+	EndLine       int         `json:"endLine"`
+	Hash          string      `json:"hash"`
+	TokenEstimate int         `json:"tokenEstimate"`
+	LineCount     int         `json:"lineCount"`
+	Parts         []ChunkPart `json:"parts"`
+	Text          string      `json:"text"`
+}
+
+// ChunkPart 描述 chunk 内一个原始文件片段。
+type ChunkPart struct {
+	Source        string `json:"source"`
+	StartLine     int    `json:"startLine"`
+	EndLine       int    `json:"endLine"`
+	TextStartLine int    `json:"textStartLine"`
+	TextEndLine   int    `json:"textEndLine"`
+	Hash          string `json:"hash"`
+	TokenEstimate int    `json:"tokenEstimate"`
+	LineCount     int    `json:"lineCount"`
 }
 
 // Evidence 描述材料结论的来源证据。

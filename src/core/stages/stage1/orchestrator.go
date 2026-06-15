@@ -99,46 +99,179 @@ func createDirs(dirs map[string]string) error {
 }
 
 func splitSources(paths []string, chunkDir string, config Config) ([]Chunk, []SourceInfo, error) {
-	var chunks []Chunk
 	sourcePaths, err := expandSourcePaths(paths, config)
 	if err != nil {
 		return nil, nil, err
 	}
-	sources := make([]SourceInfo, 0, len(sourcePaths))
+	sources := make([]SourceInfo, len(sourcePaths))
+	sourceIndexByPath := map[string]int{}
 	for sourceIndex, sourcePath := range sourcePaths {
+		sources[sourceIndex] = SourceInfo{
+			ID:   fmt.Sprintf("src_%03d", sourceIndex+1),
+			Path: sourcePath,
+		}
+		sourceIndexByPath[sourcePath] = sourceIndex
+	}
+
+	var chunks []Chunk
+	var pending []chunkInput
+	flushPending := func() error {
+		if len(pending) == 0 {
+			return nil
+		}
+		chunk := buildChunk(nextChunkID(len(chunks)), pending)
+		chunks = append(chunks, chunk)
+		for _, input := range pending {
+			index := sourceIndexByPath[input.Part.Source]
+			sources[index].Chunks = append(sources[index].Chunks, chunk.ID)
+		}
+		pending = nil
+		return nil
+	}
+
+	for _, sourcePath := range sourcePaths {
 		text, err := os.ReadFile(sourcePath)
 		if err != nil {
 			return nil, nil, err
 		}
-		lines := sourceLines(string(text))
-		source := SourceInfo{
-			ID:   fmt.Sprintf("src_%03d", sourceIndex+1),
-			Path: sourcePath,
+		input := newChunkInput(sourcePath, 1, sourceLines(string(text)))
+		if input.Part.TokenEstimate > config.MaxSingleFileTokens {
+			if err := flushPending(); err != nil {
+				return nil, nil, err
+			}
+			parts := splitLargeFileInput(input, config.MaxSingleFileTokens)
+			for _, part := range parts {
+				chunk := buildChunk(nextChunkID(len(chunks)), []chunkInput{part})
+				chunks = append(chunks, chunk)
+				index := sourceIndexByPath[part.Part.Source]
+				sources[index].Chunks = append(sources[index].Chunks, chunk.ID)
+			}
+			continue
 		}
-		for start := 0; start < len(lines); start += config.MaxChunkLines {
-			end := start + config.MaxChunkLines
-			if end > len(lines) {
-				end = len(lines)
+		if input.Part.TokenEstimate > config.ChunkTargetTokens || input.Part.LineCount > config.ChunkTargetLines {
+			if err := flushPending(); err != nil {
+				return nil, nil, err
 			}
-			chunkText := strings.Join(lines[start:end], "\n")
-			hashBytes := sha256.Sum256([]byte(chunkText))
-			chunk := Chunk{
-				ID:        fmt.Sprintf("%s_chunk_%04d", source.ID, len(source.Chunks)+1),
-				Source:    sourcePath,
-				StartLine: start + 1,
-				EndLine:   end,
-				Hash:      hex.EncodeToString(hashBytes[:]),
-				Text:      chunkText,
-			}
+			chunk := buildChunk(nextChunkID(len(chunks)), []chunkInput{input})
 			chunks = append(chunks, chunk)
-			source.Chunks = append(source.Chunks, chunk.ID)
-			if err := writeJSON(filepath.Join(chunkDir, chunk.ID+".json"), chunk); err != nil {
+			index := sourceIndexByPath[input.Part.Source]
+			sources[index].Chunks = append(sources[index].Chunks, chunk.ID)
+			continue
+		}
+		if len(pending) > 0 && !canAppendToChunk(pending, input, config) {
+			if err := flushPending(); err != nil {
 				return nil, nil, err
 			}
 		}
-		sources = append(sources, source)
+		pending = append(pending, input)
+	}
+
+	if err := flushPending(); err != nil {
+		return nil, nil, err
+	}
+	for _, chunk := range chunks {
+		if err := writeJSON(filepath.Join(chunkDir, chunk.ID+".json"), chunk); err != nil {
+			return nil, nil, err
+		}
 	}
 	return chunks, sources, nil
+}
+
+type chunkInput struct {
+	Part ChunkPart
+	Text string
+}
+
+func nextChunkID(index int) string {
+	return fmt.Sprintf("chunk_%04d", index+1)
+}
+
+func newChunkInput(source string, startLine int, lines []string) chunkInput {
+	text := strings.Join(lines, "\n")
+	hashBytes := sha256.Sum256([]byte(text))
+	return chunkInput{
+		Part: ChunkPart{
+			Source:        source,
+			StartLine:     startLine,
+			EndLine:       startLine + len(lines) - 1,
+			Hash:          hex.EncodeToString(hashBytes[:]),
+			TokenEstimate: approximateTokens(text),
+			LineCount:     len(lines),
+		},
+		Text: text,
+	}
+}
+
+func canAppendToChunk(inputs []chunkInput, next chunkInput, config Config) bool {
+	tokenCount, lineCount := chunkInputSize(inputs)
+	return tokenCount+next.Part.TokenEstimate <= config.ChunkTargetTokens &&
+		lineCount+next.Part.LineCount <= config.ChunkTargetLines
+}
+
+func chunkInputSize(inputs []chunkInput) (int, int) {
+	var tokens int
+	var lines int
+	for _, input := range inputs {
+		tokens += input.Part.TokenEstimate
+		lines += input.Part.LineCount
+	}
+	return tokens, lines
+}
+
+func splitLargeFileInput(input chunkInput, maxTokens int) []chunkInput {
+	lines := sourceLines(input.Text)
+	var inputs []chunkInput
+	start := 0
+	for start < len(lines) {
+		end := start
+		tokenCount := 0
+		for end < len(lines) {
+			lineTokens := approximateTokens(lines[end])
+			if end > start && tokenCount+lineTokens > maxTokens {
+				break
+			}
+			tokenCount += lineTokens
+			end++
+		}
+		inputs = append(inputs, newChunkInput(input.Part.Source, input.Part.StartLine+start, lines[start:end]))
+		start = end
+	}
+	return inputs
+}
+
+func buildChunk(id string, inputs []chunkInput) Chunk {
+	texts := make([]string, 0, len(inputs))
+	parts := make([]ChunkPart, 0, len(inputs))
+	textLine := 1
+	for _, input := range inputs {
+		texts = append(texts, input.Text)
+		part := input.Part
+		part.TextStartLine = textLine
+		part.TextEndLine = textLine + part.LineCount - 1
+		parts = append(parts, part)
+		textLine += part.LineCount
+	}
+	text := strings.Join(texts, "\n")
+	hashBytes := sha256.Sum256([]byte(text))
+	tokenCount, lineCount := chunkInputSize(inputs)
+	chunk := Chunk{
+		ID:            id,
+		Source:        "multiple",
+		Hash:          hex.EncodeToString(hashBytes[:]),
+		TokenEstimate: tokenCount,
+		LineCount:     lineCount,
+		Parts:         parts,
+		Text:          text,
+	}
+	if len(parts) == 1 {
+		chunk.Source = parts[0].Source
+		chunk.StartLine = parts[0].StartLine
+		chunk.EndLine = parts[0].EndLine
+		return chunk
+	}
+	chunk.StartLine = parts[0].StartLine
+	chunk.EndLine = parts[len(parts)-1].EndLine
+	return chunk
 }
 
 func expandSourcePaths(paths []string, config Config) ([]string, error) {
@@ -201,6 +334,19 @@ func sourceLines(text string) []string {
 		return lines[:len(lines)-1]
 	}
 	return lines
+}
+
+func approximateTokens(text string) int {
+	asciiCount := 0
+	nonASCII := 0
+	for _, r := range text {
+		if r < 128 {
+			asciiCount++
+		} else {
+			nonASCII++
+		}
+	}
+	return nonASCII + (asciiCount+3)/4
 }
 
 func runSplitAgents(ctx context.Context, req Request, chunks []Chunk, outputDir string) ([]SplitOutput, error) {

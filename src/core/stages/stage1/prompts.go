@@ -41,6 +41,8 @@ func splitPrompt(chunk Chunk) string {
 要求：
 - 每条材料必须有 evidence，包含 text/source/lines/confidence；evidence 必须使用数组，即使只有一条证据。
 - lines 必须使用 [startLine, endLine]，即使只有单行也写成 [12, 12]。
+- chunk.parts 记录了 chunk 内每个原始文件片段；textStartLine/textEndLine 是该片段在 chunk.text 内的位置，startLine/endLine 是原始文件行号。
+- evidence.source 和 evidence.lines 必须指向 parts 中的原始 source 与原始行号，不要使用 "multiple" 作为 source。
 - 旧草稿、旧 Lua、聊天记录只能进入 legacyFacts 或带 legacy 语义的条目，不得覆盖 canon。
 - 无证据的结论不要输出。
 - 推断内容必须进入 inferredFacts。
