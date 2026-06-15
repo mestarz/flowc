@@ -24,9 +24,10 @@ func (f *fakeAgent) Run(ctx context.Context, req agent.TaskRequest) (*agent.Task
 
 	switch {
 	case strings.Contains(req.Prompt, "审查 Agent"):
-		return &agent.TaskResult{LastMessage: `{"findings":[],"conflicts":[],"questions":[]}`}, nil
+		data := `{"findings":[],"conflicts":[],"questions":[]}`
+		return &agent.TaskResult{LastMessage: data}, os.WriteFile(req.OutputPath, []byte(data), 0o644)
 	case strings.Contains(req.Prompt, "拆分 Agent"):
-		return &agent.TaskResult{LastMessage: `{
+		data := `{
 			"chunkId": "",
 			"characters": [{
 				"name": "薇蕾塔",
@@ -50,9 +51,10 @@ func (f *fakeAgent) Run(ctx context.Context, req agent.TaskRequest) (*agent.Task
 			"inferredFacts": [],
 			"legacyFacts": [],
 			"questionClues": []
-		}`}, nil
+		}`
+		return &agent.TaskResult{LastMessage: data}, os.WriteFile(req.OutputPath, []byte(data), 0o644)
 	default:
-		return &agent.TaskResult{LastMessage: `{
+		data := `{
 			"resolvedDecisions": [{
 				"id": "decision-1",
 				"text": "保留 canon 材料",
@@ -61,7 +63,8 @@ func (f *fakeAgent) Run(ctx context.Context, req agent.TaskRequest) (*agent.Task
 			}],
 			"conflicts": [],
 			"questions": []
-		}`}, nil
+		}`
+		return &agent.TaskResult{LastMessage: data}, os.WriteFile(req.OutputPath, []byte(data), 0o644)
 	}
 }
 

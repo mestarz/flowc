@@ -19,18 +19,23 @@ func NewLocalAgent() LocalAgent {
 
 func (a LocalAgent) Run(ctx context.Context, req agent.TaskRequest) (*agent.TaskResult, error) {
 	_ = ctx
-	var data []byte
-	var err error
+	var output any
 	switch {
 	case strings.Contains(req.Prompt, "审查 Agent"):
-		data, err = json.MarshalIndent(localReview(req.Prompt), "", "  ")
+		output = localReview(req.Prompt)
 	case strings.Contains(req.Prompt, "拆分 Agent"):
-		data, err = json.MarshalIndent(localSplit(req.Prompt), "", "  ")
+		output = localSplit(req.Prompt)
 	default:
-		data, err = json.MarshalIndent(localResolveConflicts(req.Prompt), "", "  ")
+		output = localResolveConflicts(req.Prompt)
 	}
+	data, err := json.MarshalIndent(output, "", "  ")
 	if err != nil {
 		return nil, err
+	}
+	if req.OutputPath != "" {
+		if err := writeJSON(req.OutputPath, output); err != nil {
+			return nil, err
+		}
 	}
 	return &agent.TaskResult{LastMessage: string(data)}, nil
 }
@@ -42,7 +47,7 @@ func (a LocalAgent) Status(ctx context.Context, req agent.StatusRequest) (*agent
 
 func localSplit(prompt string) SplitOutput {
 	var chunk Chunk
-	mustUnmarshalPromptJSON(prompt, "输入 chunk:", "请只返回 JSON", &chunk)
+	mustUnmarshalPromptJSON(prompt, "输入 chunk:", "输出文件:", &chunk)
 
 	output := SplitOutput{ChunkID: chunk.ID}
 	lines := sourceLines(chunk.Text)
@@ -128,7 +133,7 @@ func chunkSourceLine(chunk Chunk, lineIndex int) (string, int) {
 
 func localReview(prompt string) ReviewOutput {
 	var splits []SplitOutput
-	mustUnmarshalPromptJSON(prompt, "拆分结果:", "请只返回 JSON", &splits)
+	mustUnmarshalPromptJSON(prompt, "拆分结果:", "输出文件:", &splits)
 
 	var review ReviewOutput
 	seenCanon := map[string]MaterialFact{}
@@ -153,7 +158,7 @@ func localResolveConflicts(prompt string) ConflictOutput {
 		Splits []SplitOutput `json:"splits"`
 		Review ReviewOutput  `json:"review"`
 	}
-	mustUnmarshalPromptJSON(prompt, "材料与审查结果:", "请只返回 JSON", &payload)
+	mustUnmarshalPromptJSON(prompt, "材料与审查结果:", "输出文件:", &payload)
 
 	var output ConflictOutput
 	for _, conflict := range payload.Review.Conflicts {

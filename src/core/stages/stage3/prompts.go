@@ -5,13 +5,16 @@ import (
 	"fmt"
 )
 
-func eventPrompt(blueprints []Blueprint, graph BlueprintGraph) string {
+func eventPrompt(blueprints []Blueprint, graph BlueprintGraph, outputPath string) string {
 	return fmt.Sprintf(`你是 Stage 3 核心分支拆分 Agent，只能基于 Stage 2 产物生成事件节点草稿。
 
 输入:
 %s
 
-请只返回 JSON，不要 Markdown。结构必须符合：
+输出文件:
+%s
+
+请把 JSON 结果写入输出文件。结构必须符合：
 {
   "events": [],
   "questions": []
@@ -26,16 +29,19 @@ func eventPrompt(blueprints []Blueprint, graph BlueprintGraph) string {
 `, mustJSON(map[string]any{
 		"blueprints": blueprints,
 		"graph":      graph,
-	}))
+	}), outputPath)
 }
 
-func reviewPrompt(blueprints []Blueprint, graph BlueprintGraph, events []EventDraft) string {
+func reviewPrompt(blueprints []Blueprint, graph BlueprintGraph, events []EventDraft, outputPath string) string {
 	return fmt.Sprintf(`你是 Stage 3 验证 Agent，负责验证事件节点是否忠实于 Stage 2 蓝图。
 
 输入:
 %s
 
-请只返回 JSON，不要 Markdown。结构必须符合：
+输出文件:
+%s
+
+请把 JSON 结果写入输出文件。结构必须符合：
 {
   "findings": [],
   "questions": []
@@ -52,7 +58,7 @@ func reviewPrompt(blueprints []Blueprint, graph BlueprintGraph, events []EventDr
 		"blueprints": blueprints,
 		"graph":      graph,
 		"events":     events,
-	}))
+	}), outputPath)
 }
 
 func mustJSON(value any) string {

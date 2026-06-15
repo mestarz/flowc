@@ -2,7 +2,16 @@ package stage1
 
 import (
 	"encoding/json"
+	"os"
 )
+
+func readAgentJSON(path string, out any) error {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return err
+	}
+	return unmarshalAgentJSON(string(data), out)
+}
 
 func unmarshalAgentJSON(data string, out any) error {
 	normalized, err := normalizeAgentJSON([]byte(data))

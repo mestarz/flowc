@@ -18,15 +18,20 @@ func NewLocalAgent() LocalAgent {
 
 func (a LocalAgent) Run(ctx context.Context, req agent.TaskRequest) (*agent.TaskResult, error) {
 	_ = ctx
-	var data []byte
-	var err error
+	var output any
 	if strings.Contains(req.Prompt, "验证 Agent") {
-		data, err = json.MarshalIndent(localReview(req.Prompt), "", "  ")
+		output = localReview(req.Prompt)
 	} else {
-		data, err = json.MarshalIndent(localEvents(req.Prompt), "", "  ")
+		output = localEvents(req.Prompt)
 	}
+	data, err := json.MarshalIndent(output, "", "  ")
 	if err != nil {
 		return nil, err
+	}
+	if req.OutputPath != "" {
+		if err := writeJSON(req.OutputPath, output); err != nil {
+			return nil, err
+		}
 	}
 	return &agent.TaskResult{LastMessage: string(data)}, nil
 }
@@ -41,7 +46,7 @@ func localEvents(prompt string) EventOutput {
 		Blueprints []Blueprint    `json:"blueprints"`
 		Graph      BlueprintGraph `json:"graph"`
 	}
-	mustUnmarshalPromptJSON(prompt, "输入:", "请只返回 JSON", &payload)
+	mustUnmarshalPromptJSON(prompt, "输入:", "输出文件:", &payload)
 
 	var output EventOutput
 	for _, blueprint := range payload.Blueprints {
@@ -113,7 +118,7 @@ func localReview(prompt string) EventReview {
 		Graph      BlueprintGraph `json:"graph"`
 		Events     []EventDraft   `json:"events"`
 	}
-	mustUnmarshalPromptJSON(prompt, "输入:", "请只返回 JSON", &payload)
+	mustUnmarshalPromptJSON(prompt, "输入:", "输出文件:", &payload)
 
 	var review EventReview
 	eventsByBlueprint := map[string][]EventDraft{}

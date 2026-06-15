@@ -36,6 +36,8 @@ storyc --agent codex stage1 story/
 
 CLI 会将 Agent 任务状态输出到 stderr，例如 split/review/conflict 的开始、完成、失败和耗时；stdout 保留最终产物路径，便于脚本读取。
 
+Agent 的职责是执行任务并写入 Orchestrator 指定的输出文件。Orchestrator 不把 Agent 最后一条回复当作业务数据，只从 `.storyc/stage1/` 中读取已写入的中间产物，继续编排后续任务、合并结果并生成最终报告。
+
 ---
 
 ## 配置
@@ -102,7 +104,7 @@ chunk 可并行处理
 .storyc/stage1/chunks/chunk_0002.json
 ```
 
-每个 chunk 独立进入拆分 Agent，最后由 Orchestrator 合并结果。
+每个 chunk 独立进入拆分 Agent；拆分 Agent 将结果写入 `.storyc/stage1/split/<chunk>.json`，最后由 Orchestrator 从磁盘读取并合并结果。
 
 ---
 

@@ -18,15 +18,20 @@ func NewLocalAgent() LocalAgent {
 
 func (a LocalAgent) Run(ctx context.Context, req agent.TaskRequest) (*agent.TaskResult, error) {
 	_ = ctx
-	var data []byte
-	var err error
+	var output any
 	if strings.Contains(req.Prompt, "推理链条验证 Agent") {
-		data, err = json.MarshalIndent(localReview(req.Prompt), "", "  ")
+		output = localReview(req.Prompt)
 	} else {
-		data, err = json.MarshalIndent(localBlueprints(req.Prompt), "", "  ")
+		output = localBlueprints(req.Prompt)
 	}
+	data, err := json.MarshalIndent(output, "", "  ")
 	if err != nil {
 		return nil, err
+	}
+	if req.OutputPath != "" {
+		if err := writeJSON(req.OutputPath, output); err != nil {
+			return nil, err
+		}
 	}
 	return &agent.TaskResult{LastMessage: string(data)}, nil
 }
@@ -42,7 +47,7 @@ func localBlueprints(prompt string) BlueprintOutput {
 		Pack StoryMaterialPack `json:"pack"`
 	}
 	payload.Goal = textBetween(prompt, "用户目标:", "Story Material Pack:")
-	mustUnmarshalPromptJSON(prompt, "Story Material Pack:", "请只返回 JSON", &payload.Pack)
+	mustUnmarshalPromptJSON(prompt, "Story Material Pack:", "输出文件:", &payload.Pack)
 
 	facts := payload.Pack.CanonFacts
 	if len(facts) == 0 {
@@ -107,7 +112,7 @@ func localReview(prompt string) BlueprintReview {
 		Blueprints []Blueprint       `json:"blueprints"`
 		Graph      BlueprintGraph    `json:"graph"`
 	}
-	mustUnmarshalPromptJSON(prompt, "输入:", "请只返回 JSON", &payload)
+	mustUnmarshalPromptJSON(prompt, "输入:", "输出文件:", &payload)
 
 	var review BlueprintReview
 	for _, blueprint := range payload.Blueprints {

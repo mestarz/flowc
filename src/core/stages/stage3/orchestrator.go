@@ -122,16 +122,19 @@ func readStage2Decisions(workDir string) ([]Decision, error) {
 }
 
 func runEventAgent(ctx context.Context, req Request, blueprints []Blueprint, graph BlueprintGraph, outputDir string) (*EventOutput, error) {
+	outputPath := filepath.Join(outputDir, "event_output.json")
 	result, err := req.Agent.Run(ctx, agent.TaskRequest{
-		Prompt:  eventPrompt(blueprints, graph),
-		WorkDir: req.WorkDir,
-		Model:   req.Model,
+		Prompt:     eventPrompt(blueprints, graph, outputPath),
+		WorkDir:    req.WorkDir,
+		Model:      req.Model,
+		OutputPath: outputPath,
 	})
 	if err != nil {
 		return nil, err
 	}
+	_ = result
 	var output EventOutput
-	if err := json.Unmarshal([]byte(result.LastMessage), &output); err != nil {
+	if err := readJSON(outputPath, &output); err != nil {
 		return nil, err
 	}
 	for _, event := range output.Events {
@@ -143,19 +146,22 @@ func runEventAgent(ctx context.Context, req Request, blueprints []Blueprint, gra
 }
 
 func runReviewAgent(ctx context.Context, req Request, blueprints []Blueprint, graph BlueprintGraph, events []EventDraft, outputDir string) (*EventReview, error) {
+	outputPath := filepath.Join(outputDir, "event_review.json")
 	result, err := req.Agent.Run(ctx, agent.TaskRequest{
-		Prompt:  reviewPrompt(blueprints, graph, events),
-		WorkDir: req.WorkDir,
-		Model:   req.Model,
+		Prompt:     reviewPrompt(blueprints, graph, events, outputPath),
+		WorkDir:    req.WorkDir,
+		Model:      req.Model,
+		OutputPath: outputPath,
 	})
 	if err != nil {
 		return nil, err
 	}
+	_ = result
 	var review EventReview
-	if err := json.Unmarshal([]byte(result.LastMessage), &review); err != nil {
+	if err := readJSON(outputPath, &review); err != nil {
 		return nil, err
 	}
-	return &review, writeJSON(filepath.Join(outputDir, "event_review.json"), review)
+	return &review, nil
 }
 
 func buildGraphView(events []EventDraft) GraphView {

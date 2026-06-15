@@ -5,14 +5,17 @@ import (
 	"fmt"
 )
 
-func splitPrompt(chunk Chunk) string {
+func splitPrompt(chunk Chunk, outputPath string) string {
 	payload := mustJSON(chunk)
 	return fmt.Sprintf(`你是 Stage 1 拆分 Agent，只做设定理解、证据抽取、冲突线索识别，不生成剧情蓝图、节点或代码。
 
 输入 chunk:
 %s
 
-请只返回 JSON，不要 Markdown。结构必须符合：
+输出文件:
+%s
+
+请把 JSON 结果写入输出文件。结构必须符合：
 {
   "chunkId": "string",
   "characters": [{
@@ -46,17 +49,20 @@ func splitPrompt(chunk Chunk) string {
 - 旧草稿、旧 Lua、聊天记录只能进入 legacyFacts 或带 legacy 语义的条目，不得覆盖 canon。
 - 无证据的结论不要输出。
 - 推断内容必须进入 inferredFacts。
-`, payload)
+`, payload, outputPath)
 }
 
-func reviewPrompt(splits []SplitOutput) string {
+func reviewPrompt(splits []SplitOutput, outputPath string) string {
 	payload := mustJSON(splits)
 	return fmt.Sprintf(`你是 Stage 1 审查 Agent，负责审查拆分 Agent 输出。
 
 拆分结果:
 %s
 
-请只返回 JSON，不要 Markdown。结构必须符合：
+输出文件:
+%s
+
+请把 JSON 结果写入输出文件。结构必须符合：
 {
   "findings": [{
     "id": "string",
@@ -84,10 +90,10 @@ func reviewPrompt(splits []SplitOutput) string {
 - 是否需要降级为 inferred 或 legacy。
 
 无法确定的问题放入 questions，每个问题必须包含 question/recommendation/reason/impact/evidence/blockedFields。evidence 必须使用数组，lines 必须使用 [startLine, endLine]。
-`, payload)
+`, payload, outputPath)
 }
 
-func conflictPrompt(splits []SplitOutput, review *ReviewOutput) string {
+func conflictPrompt(splits []SplitOutput, review *ReviewOutput, outputPath string) string {
 	payload := mustJSON(map[string]any{
 		"splits": splits,
 		"review": review,
@@ -97,7 +103,10 @@ func conflictPrompt(splits []SplitOutput, review *ReviewOutput) string {
 材料与审查结果:
 %s
 
-请只返回 JSON，不要 Markdown。结构必须符合：
+输出文件:
+%s
+
+请把 JSON 结果写入输出文件。结构必须符合：
 {
   "resolvedDecisions": [{
     "id": "string",
@@ -119,7 +128,7 @@ func conflictPrompt(splits []SplitOutput, review *ReviewOutput) string {
 - 用户最新回答优先于旧材料。
 - 无法确定时不强行解决，保留 unresolved conflict，并生成 grill-to question。
 - 每个 question 必须包含 question/recommendation/reason/impact/evidence/blockedFields。evidence 必须使用数组，lines 必须使用 [startLine, endLine]。
-`, payload)
+`, payload, outputPath)
 }
 
 func mustJSON(value any) string {

@@ -5,7 +5,7 @@ import (
 	"fmt"
 )
 
-func blueprintPrompt(goal string, pack StoryMaterialPack) string {
+func blueprintPrompt(goal string, pack StoryMaterialPack, outputPath string) string {
 	return fmt.Sprintf(`你是 Stage 2 Narrative Blueprint Agent，只负责从 SMP 生成大粒度剧情蓝图。
 
 用户目标:
@@ -14,7 +14,10 @@ func blueprintPrompt(goal string, pack StoryMaterialPack) string {
 Story Material Pack:
 %s
 
-请只返回 JSON，不要 Markdown。结构必须符合：
+输出文件:
+%s
+
+请把 JSON 结果写入输出文件。结构必须符合：
 {
   "blueprints": [],
   "questions": []
@@ -26,16 +29,19 @@ Story Material Pack:
 - 每个 blueprint 必须保留 evidence。
 - legacyFacts 不得作为主依据。
 - 无证据或证据不足的蓝图必须标记 status 为 needs_confirmation，并生成 question。
-`, goal, mustJSON(pack))
+`, goal, mustJSON(pack), outputPath)
 }
 
-func reviewPrompt(pack StoryMaterialPack, blueprints []Blueprint, graph BlueprintGraph) string {
+func reviewPrompt(pack StoryMaterialPack, blueprints []Blueprint, graph BlueprintGraph, outputPath string) string {
 	return fmt.Sprintf(`你是 Stage 2 推理链条验证 Agent，负责验证蓝图是否忠实于 SMP。
 
 输入:
 %s
 
-请只返回 JSON，不要 Markdown。结构必须符合：
+输出文件:
+%s
+
+请把 JSON 结果写入输出文件。结构必须符合：
 {
   "findings": [],
   "questions": []
@@ -52,7 +58,7 @@ func reviewPrompt(pack StoryMaterialPack, blueprints []Blueprint, graph Blueprin
 		"pack":       pack,
 		"blueprints": blueprints,
 		"graph":      graph,
-	}))
+	}), outputPath)
 }
 
 func mustJSON(value any) string {

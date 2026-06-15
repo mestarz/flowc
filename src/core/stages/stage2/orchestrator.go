@@ -109,16 +109,19 @@ func readStage1Decisions(workDir string) ([]Decision, error) {
 }
 
 func runBlueprintAgent(ctx context.Context, req Request, pack StoryMaterialPack, outputDir string) (*BlueprintOutput, error) {
+	outputPath := filepath.Join(outputDir, "blueprint_output.json")
 	result, err := req.Agent.Run(ctx, agent.TaskRequest{
-		Prompt:  blueprintPrompt(req.Goal, pack),
-		WorkDir: req.WorkDir,
-		Model:   req.Model,
+		Prompt:     blueprintPrompt(req.Goal, pack, outputPath),
+		WorkDir:    req.WorkDir,
+		Model:      req.Model,
+		OutputPath: outputPath,
 	})
 	if err != nil {
 		return nil, err
 	}
+	_ = result
 	var output BlueprintOutput
-	if err := json.Unmarshal([]byte(result.LastMessage), &output); err != nil {
+	if err := readJSON(outputPath, &output); err != nil {
 		return nil, err
 	}
 	for _, blueprint := range output.Blueprints {
@@ -130,19 +133,22 @@ func runBlueprintAgent(ctx context.Context, req Request, pack StoryMaterialPack,
 }
 
 func runReviewAgent(ctx context.Context, req Request, pack StoryMaterialPack, blueprints []Blueprint, graph BlueprintGraph, outputDir string) (*BlueprintReview, error) {
+	outputPath := filepath.Join(outputDir, "reasoning_review.json")
 	result, err := req.Agent.Run(ctx, agent.TaskRequest{
-		Prompt:  reviewPrompt(pack, blueprints, graph),
-		WorkDir: req.WorkDir,
-		Model:   req.Model,
+		Prompt:     reviewPrompt(pack, blueprints, graph, outputPath),
+		WorkDir:    req.WorkDir,
+		Model:      req.Model,
+		OutputPath: outputPath,
 	})
 	if err != nil {
 		return nil, err
 	}
+	_ = result
 	var review BlueprintReview
-	if err := json.Unmarshal([]byte(result.LastMessage), &review); err != nil {
+	if err := readJSON(outputPath, &review); err != nil {
 		return nil, err
 	}
-	return &review, writeJSON(filepath.Join(outputDir, "reasoning_review.json"), review)
+	return &review, nil
 }
 
 func buildGraph(blueprints []Blueprint) BlueprintGraph {

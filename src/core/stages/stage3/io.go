@@ -64,6 +64,14 @@ func writeJSON(path string, value any) error {
 	return os.WriteFile(path, data, 0o644)
 }
 
+func readJSON(path string, value any) error {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return err
+	}
+	return json.Unmarshal(data, value)
+}
+
 func writeYAML(path string, value any) error {
 	var buffer bytes.Buffer
 	writeYAMLValue(&buffer, reflect.ValueOf(value), 0, "")

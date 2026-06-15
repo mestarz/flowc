@@ -358,17 +358,20 @@ func runSplitAgents(ctx context.Context, req Request, chunks []Chunk, outputDir 
 		wg.Add(1)
 		go func(index int, chunk Chunk) {
 			defer wg.Done()
+			outputPath := filepath.Join(outputDir, chunk.ID+".json")
 			result, err := req.Agent.Run(ctx, agent.TaskRequest{
-				Prompt:  splitPrompt(chunk),
-				WorkDir: req.WorkDir,
-				Model:   req.Model,
+				Prompt:     splitPrompt(chunk, outputPath),
+				WorkDir:    req.WorkDir,
+				Model:      req.Model,
+				OutputPath: outputPath,
 			})
 			if err != nil {
 				errs <- err
 				return
 			}
+			_ = result
 			var output SplitOutput
-			if err := unmarshalAgentJSON(result.LastMessage, &output); err != nil {
+			if err := readAgentJSON(outputPath, &output); err != nil {
 				errs <- err
 				return
 			}
@@ -376,7 +379,7 @@ func runSplitAgents(ctx context.Context, req Request, chunks []Chunk, outputDir 
 				output.ChunkID = chunk.ID
 			}
 			splits[index] = output
-			errs <- writeJSON(filepath.Join(outputDir, chunk.ID+".json"), output)
+			errs <- nil
 		}(index, chunk)
 	}
 
@@ -391,35 +394,41 @@ func runSplitAgents(ctx context.Context, req Request, chunks []Chunk, outputDir 
 }
 
 func runReviewAgent(ctx context.Context, req Request, splits []SplitOutput, outputDir string) (*ReviewOutput, error) {
+	outputPath := filepath.Join(outputDir, "review.json")
 	result, err := req.Agent.Run(ctx, agent.TaskRequest{
-		Prompt:  reviewPrompt(splits),
-		WorkDir: req.WorkDir,
-		Model:   req.Model,
+		Prompt:     reviewPrompt(splits, outputPath),
+		WorkDir:    req.WorkDir,
+		Model:      req.Model,
+		OutputPath: outputPath,
 	})
 	if err != nil {
 		return nil, err
 	}
+	_ = result
 	var output ReviewOutput
-	if err := unmarshalAgentJSON(result.LastMessage, &output); err != nil {
+	if err := readAgentJSON(outputPath, &output); err != nil {
 		return nil, err
 	}
-	return &output, writeJSON(filepath.Join(outputDir, "review.json"), output)
+	return &output, nil
 }
 
 func runConflictAgent(ctx context.Context, req Request, splits []SplitOutput, review *ReviewOutput, outputDir string) (*ConflictOutput, error) {
+	outputPath := filepath.Join(outputDir, "conflicts.json")
 	result, err := req.Agent.Run(ctx, agent.TaskRequest{
-		Prompt:  conflictPrompt(splits, review),
-		WorkDir: req.WorkDir,
-		Model:   req.Model,
+		Prompt:     conflictPrompt(splits, review, outputPath),
+		WorkDir:    req.WorkDir,
+		Model:      req.Model,
+		OutputPath: outputPath,
 	})
 	if err != nil {
 		return nil, err
 	}
+	_ = result
 	var output ConflictOutput
-	if err := unmarshalAgentJSON(result.LastMessage, &output); err != nil {
+	if err := readAgentJSON(outputPath, &output); err != nil {
 		return nil, err
 	}
-	return &output, writeJSON(filepath.Join(outputDir, "conflicts.json"), output)
+	return &output, nil
 }
 
 func buildMaterialPack(workDir string, sources []SourceInfo, splits []SplitOutput, review *ReviewOutput, conflictOutput *ConflictOutput, chunkCount int) StoryMaterialPack {
