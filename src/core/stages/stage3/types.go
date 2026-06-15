@@ -7,7 +7,6 @@ type Request struct {
 	WorkDir string
 	Agent   agent.Agent
 	Model   string
-	Config  Config
 }
 
 // Result 返回 Stage 3 的主要产物路径。

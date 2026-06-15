@@ -8,7 +8,6 @@ type Request struct {
 	Sources []string
 	Agent   agent.Agent
 	Model   string
-	Config  Config
 }
 
 // Result 返回 Stage 1 的主要产物路径。

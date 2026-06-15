@@ -53,7 +53,7 @@ QuestionsDir   # 问题队列目录，默认 questions
 DecisionsDir   # 决策日志目录，默认 decisions
 ```
 
-未传入配置时使用 `DefaultConfig()`。
+配置通过修改 `DefaultConfig` 变量并重新编译生效；运行时不读取外部 config.yaml，也不通过 Request 传入配置。
 
 ---
 

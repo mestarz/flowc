@@ -14,8 +14,8 @@
 ## 目标
 
 - 每个 Stage 拥有独立 `config.go`。
-- `Request` 可接收对应 Stage 的 `Config`。
-- 未传入配置时保持原默认行为。
+- 配置以编译期 `DefaultConfig` 变量形式存在，开发者修改后重新编译生效。
+- 不通过 `Request` 接收运行时配置。
 - 同步更新对应 `DESIGN.md`。
 
 ## 实现内容

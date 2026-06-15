@@ -28,28 +28,17 @@ func TestRunWritesStage2Outputs(t *testing.T) {
 	assertFileContains(t, result.OpenQuestionPath, `[]`)
 }
 
-func TestRunUsesStage2Config(t *testing.T) {
+func TestStageDirsUsesDefaultConfig(t *testing.T) {
 	dir := t.TempDir()
-	writeStage1Fixture(t, dir)
-
-	result, err := Run(context.Background(), Request{
-		WorkDir: dir,
-		Goal:    "完成救援主线",
-		Agent:   NewLocalAgent(),
-		Config: Config{
-			BlueprintsDir: "custom_blueprints",
-			QuestionsDir:  "custom_questions",
-			DecisionsDir:  "custom_decisions",
-		},
-	})
-	if err != nil {
-		t.Fatal(err)
+	dirs := stageDirs(dir)
+	if !strings.Contains(dirs["blueprints"], DefaultConfig.BlueprintsDir) {
+		t.Fatalf("blueprint dir = %q, want %q", dirs["blueprints"], DefaultConfig.BlueprintsDir)
 	}
-
-	assertFileContains(t, filepath.Join(dir, ".storyc", "stage2", "custom_blueprints", "001_角色.yaml"), `BP_001_角色`)
-	assertFileContains(t, result.OpenQuestionPath, `[]`)
-	if !strings.Contains(result.OpenQuestionPath, "custom_questions") {
-		t.Fatalf("open question path = %q, want custom_questions", result.OpenQuestionPath)
+	if !strings.Contains(dirs["questions"], DefaultConfig.QuestionsDir) {
+		t.Fatalf("question dir = %q, want %q", dirs["questions"], DefaultConfig.QuestionsDir)
+	}
+	if !strings.Contains(dirs["decisions"], DefaultConfig.DecisionsDir) {
+		t.Fatalf("decision dir = %q, want %q", dirs["decisions"], DefaultConfig.DecisionsDir)
 	}
 }
 

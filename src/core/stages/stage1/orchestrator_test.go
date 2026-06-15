@@ -109,7 +109,7 @@ func TestSplitSourcesCreatesFiveHundredLineChunks(t *testing.T) {
 	if err := os.MkdirAll(chunkDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	chunks, sources, err := splitSources([]string{sourcePath}, chunkDir, Config{})
+	chunks, sources, err := splitSources([]string{sourcePath}, chunkDir, DefaultConfig)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -151,7 +151,7 @@ func TestSplitSourcesExpandsDirectoryInputs(t *testing.T) {
 	if err := os.MkdirAll(chunkDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	chunks, sources, err := splitSources([]string{sourceDir}, chunkDir, Config{})
+	chunks, sources, err := splitSources([]string{sourceDir}, chunkDir, DefaultConfig)
 	if err != nil {
 		t.Fatal(err)
 	}

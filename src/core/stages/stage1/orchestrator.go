@@ -33,7 +33,7 @@ func Run(ctx context.Context, req Request) (*Result, error) {
 		workDir = current
 	}
 	req.WorkDir = workDir
-	config := req.Config.withDefaults()
+	config := DefaultConfig
 
 	dirs := stageDirs(workDir)
 	if err := createDirs(dirs); err != nil {
@@ -100,7 +100,6 @@ func createDirs(dirs map[string]string) error {
 
 func splitSources(paths []string, chunkDir string, config Config) ([]Chunk, []SourceInfo, error) {
 	var chunks []Chunk
-	config = config.withDefaults()
 	sourcePaths, err := expandSourcePaths(paths, config)
 	if err != nil {
 		return nil, nil, err
@@ -144,7 +143,6 @@ func splitSources(paths []string, chunkDir string, config Config) ([]Chunk, []So
 
 func expandSourcePaths(paths []string, config Config) ([]string, error) {
 	var files []string
-	config = config.withDefaults()
 	for _, path := range paths {
 		info, err := os.Stat(path)
 		if err != nil {

@@ -51,7 +51,7 @@ MaxChunkLines  # 每个 chunk 的最大行数，默认 500
 SkipDirs       # 目录输入时跳过的目录名，默认 .storyc
 ```
 
-未传入配置时使用 `DefaultConfig()`。
+配置通过修改 `DefaultConfig` 变量并重新编译生效；运行时不读取外部 config.yaml，也不通过 Request 传入配置。
 
 ---
 
