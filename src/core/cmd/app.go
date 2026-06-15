@@ -80,8 +80,8 @@ func (a *App) Run(args []string) error {
 }
 
 func (a *App) printUsage() {
-	fmt.Fprintln(a.stdout(), "usage: storyc [--agent codex] [--model <模型>] stage1 <source...> | stage2 <主线目标> | stage3")
-	fmt.Fprintln(a.stdout(), "       storyc [--agent codex] [--model <模型>] --goal <目标> --validation <验证目标>")
+	fmt.Fprintln(a.stdout(), "usage: storyc [--agent codex] [--model <模型>] [-ask] stage1 <source...> | stage2 <主线目标> | stage3")
+	fmt.Fprintln(a.stdout(), "       storyc [--agent codex] [--model <模型>] [-ask] --goal <目标> --validation <验证目标>")
 }
 
 func (a *App) runStage1(config cliConfig) error {
@@ -100,6 +100,7 @@ func (a *App) runStage1(config cliConfig) error {
 		Model:        config.Model,
 		MaxIteration: a.maxLoopTurns(),
 		UserInput:    a.askUser,
+		Ask:          config.Ask,
 	})
 	if err != nil {
 		return err
@@ -124,6 +125,7 @@ func (a *App) runStage2(config cliConfig) error {
 		Model:        config.Model,
 		MaxIteration: a.maxLoopTurns(),
 		UserInput:    a.askUser,
+		Ask:          config.Ask,
 	})
 	if err != nil {
 		return err
@@ -143,6 +145,7 @@ func (a *App) runStage3(config cliConfig) error {
 		Model:        config.Model,
 		MaxIteration: a.maxLoopTurns(),
 		UserInput:    a.askUser,
+		Ask:          config.Ask,
 	})
 	if err != nil {
 		return err
@@ -167,6 +170,7 @@ func (a *App) runCustomLoop(config cliConfig) error {
 		Model:           config.Model,
 		MaxIteration:    a.maxLoopTurns(),
 		UserInput:       a.askUser,
+		AskUser:         config.Ask,
 	}.Run(context.Background(), loop.RunRequest{
 		Goal:       customGoal{Text: config.Goal},
 		Evaluation: customEvaluation{Text: config.Validation},
@@ -191,27 +195,94 @@ func (a *App) runCustomLoop(config cliConfig) error {
 
 func (a *App) askUser(ctx context.Context, req loop.UserInputRequest) (string, error) {
 	_ = ctx
-	fmt.Fprintln(a.stdout(), "ASK_USER")
-	if req.Reason != "" {
-		fmt.Fprintln(a.stdout(), req.Reason)
+	summary := askUserSummary(req)
+	if summary != "" {
+		fmt.Fprintln(a.stdout(), "ASK_USER "+color("[SUMMARY]", ansiCyan)+" "+summary)
+	} else {
+		fmt.Fprintln(a.stdout(), "ASK_USER")
 	}
-	if req.Question != "" {
-		fmt.Fprintln(a.stdout(), req.Question)
+	if text := cleanAskUserText(req.Reason); text != "" {
+		writeAskUserBlock(a.stdout(), "REASON", text)
 	}
-	if req.RecommendedAnswer != "" {
-		fmt.Fprintln(a.stdout(), "建议："+req.RecommendedAnswer)
+	if text := cleanAskUserText(req.Question); text != "" {
+		writeAskUserBlock(a.stdout(), "QUESTION", text)
 	}
-	fmt.Fprint(a.stdout(), "> ")
+	if text := cleanAskUserText(req.RecommendedAnswer); text != "" {
+		writeAskUserBlock(a.stdout(), "SUGGEST", text)
+	}
+	for {
+		fmt.Fprint(a.stdout(), color("[INPUT]", ansiGreen)+" > ")
+		answer, err := a.inputReader().ReadString('\n')
+		if err != nil && !errors.Is(err, io.EOF) {
+			return "", err
+		}
+		answer = strings.TrimSpace(answer)
+		if answer != "" {
+			return answer, nil
+		}
+		if err != nil {
+			return "", err
+		}
+		fmt.Fprintln(a.stdout(), "  "+color("[INVALID]", ansiRed)+" 请输入非空回答。")
+	}
+}
 
-	answer, err := a.inputReader().ReadString('\n')
-	if err != nil && !errors.Is(err, io.EOF) {
-		return "", err
+func writeAskUserBlock(writer io.Writer, label string, text string) {
+	fmt.Fprintln(writer, "  "+color("["+label+"]", ansiBlue))
+	for _, line := range strings.Split(text, "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" {
+			continue
+		}
+		fmt.Fprintln(writer, "    "+line)
 	}
-	answer = strings.TrimRight(answer, "\r\n")
-	if answer == "" && err != nil {
-		return "", err
+}
+
+func askUserSummary(req loop.UserInputRequest) string {
+	for _, text := range []string{req.Question, req.Reason, req.RecommendedAnswer} {
+		summary := taggedValue(text, "summary")
+		if summary != "" {
+			return summary
+		}
 	}
-	return answer, nil
+	return ""
+}
+
+func cleanAskUserText(text string) string {
+	text = removeTaggedBlock(text, "summary")
+	var lines []string
+	for _, line := range strings.Split(text, "\n") {
+		trimmed := strings.TrimSpace(line)
+		if strings.HasPrefix(trimmed, "DECISION:") || strings.HasPrefix(trimmed, "RESULT:") {
+			continue
+		}
+		lines = append(lines, line)
+	}
+	return strings.TrimSpace(strings.Join(lines, "\n"))
+}
+
+func taggedValue(text string, tag string) string {
+	startMarker := "<" + tag + ">"
+	endMarker := "</" + tag + ">"
+	start := strings.Index(text, startMarker)
+	end := strings.Index(text, endMarker)
+	if start < 0 || end < 0 || end <= start {
+		return ""
+	}
+	return strings.TrimSpace(text[start+len(startMarker) : end])
+}
+
+func removeTaggedBlock(text string, tag string) string {
+	startMarker := "<" + tag + ">"
+	endMarker := "</" + tag + ">"
+	for {
+		start := strings.Index(text, startMarker)
+		end := strings.Index(text, endMarker)
+		if start < 0 || end < 0 || end <= start {
+			return text
+		}
+		text = text[:start] + text[end+len(endMarker):]
+	}
 }
 
 func (a *App) agent(stage string, agentName string) agent.Agent {

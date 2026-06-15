@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"storyc/core/agent"
+	"storyc/core/loop"
 )
 
 type scriptedCmdAgent struct {
@@ -33,7 +34,7 @@ func (a *scriptedCmdAgent) Status(ctx context.Context, req agent.StatusRequest) 
 func TestCustomLoopAsksUserAndContinues(t *testing.T) {
 	scripted := &scriptedCmdAgent{replies: []string{
 		"draft 1",
-		"RESULT: ask_user\n\n需要开发者确认。",
+		"RESULT: needs_revision\n\n需要开发者确认。",
 		`DECISION: ask_user
 
 REASON:
@@ -63,7 +64,7 @@ RECOMMENDED_ANSWER:
 		},
 	}
 
-	err := app.Run([]string{"--model", "gpt-5.4", "--goal", "写一个片段", "--validation", "检查语气"})
+	err := app.Run([]string{"--model", "gpt-5.4", "-ask", "--goal", "写一个片段", "--validation", "检查语气"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -79,9 +80,59 @@ RECOMMENDED_ANSWER:
 	if !strings.Contains(scripted.prompts[3], "冷静克制") {
 		t.Fatalf("second goal prompt missing developer answer:\n%s", scripted.prompts[3])
 	}
+	if !strings.Contains(scripted.prompts[1], "开发者人工澄清要求") {
+		t.Fatalf("evaluation prompt missing ask policy:\n%s", scripted.prompts[1])
+	}
 	for _, model := range scripted.models {
 		if model != "gpt-5.4" {
 			t.Fatalf("model = %q, want gpt-5.4", model)
 		}
+	}
+}
+
+func TestAskUserPrintsSummaryAfterMarkerAndCleansQuestion(t *testing.T) {
+	var stdout bytes.Buffer
+	app := App{
+		Stdin:  strings.NewReader("\nanalysis-summary\n"),
+		Stdout: &stdout,
+		Stderr: io.Discard,
+	}
+
+	answer, err := app.askUser(context.Background(), loop.UserInputRequest{
+		Reason: "审查结果需要开发者澄清。",
+		Question: `验证阶段需要开发者确认：<summary>我在确认目录命名缺口。</summary>
+
+当前无法自动通过：summary.md 已存在，但目录名是否符合开发者偏好没有可验证证据。
+请确认总结目录应该叫什么名字。
+
+DECISION: ask_user`,
+		RecommendedAnswer: "analysis-summary",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if answer != "analysis-summary" {
+		t.Fatalf("answer = %q", answer)
+	}
+	out := stdout.String()
+	if !strings.Contains(out, "ASK_USER ") || !strings.Contains(out, "[SUMMARY]") || !strings.Contains(out, "我在确认目录命名缺口。") {
+		t.Fatalf("stdout missing ask_user summary:\n%s", out)
+	}
+	if strings.Contains(out, "DECISION: ask_user") {
+		t.Fatalf("stdout should hide machine decision marker:\n%s", out)
+	}
+	if strings.Contains(out, "<summary>") || strings.Contains(out, "</summary>") {
+		t.Fatalf("stdout should hide summary tags:\n%s", out)
+	}
+	for _, want := range []string{"[REASON]", "[QUESTION]", "[SUGGEST]", "[INPUT]"} {
+		if !strings.Contains(out, want) {
+			t.Fatalf("stdout missing %s block:\n%s", want, out)
+		}
+	}
+	if !strings.Contains(out, "[INVALID]") {
+		t.Fatalf("stdout missing empty input warning:\n%s", out)
+	}
+	if !strings.Contains(out, "请确认总结目录应该叫什么名字。") {
+		t.Fatalf("stdout missing core question:\n%s", out)
 	}
 }

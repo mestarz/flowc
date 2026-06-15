@@ -47,6 +47,19 @@ func TestParseArgsSupportsModel(t *testing.T) {
 	}
 }
 
+func TestParseArgsSupportsAsk(t *testing.T) {
+	config, ok := parseArgs([]string{"-ask", "stage1", "story/"})
+	if !ok {
+		t.Fatal("parse failed")
+	}
+	if !config.Ask {
+		t.Fatal("ask = false, want true")
+	}
+	if config.Command != "stage1" {
+		t.Fatalf("command = %q, want stage1", config.Command)
+	}
+}
+
 func TestParseArgsRejectsMissingModelValue(t *testing.T) {
 	_, ok := parseArgs([]string{"--model"})
 	if ok {
@@ -62,7 +75,7 @@ func TestParseArgsRejectsMissingAgentValue(t *testing.T) {
 }
 
 func TestParseArgsCustomLoopRequiresGoalAndValidation(t *testing.T) {
-	config, ok := parseArgs([]string{"--model", "gpt-5.4", "--goal", "写一个片段", "--validation", "检查是否有冲突"})
+	config, ok := parseArgs([]string{"--model", "gpt-5.4", "-ask", "--goal", "写一个片段", "--validation", "检查是否有冲突"})
 	if !ok {
 		t.Fatal("parse failed")
 	}
@@ -71,6 +84,9 @@ func TestParseArgsCustomLoopRequiresGoalAndValidation(t *testing.T) {
 	}
 	if config.Model != "gpt-5.4" {
 		t.Fatalf("model = %q, want gpt-5.4", config.Model)
+	}
+	if !config.Ask {
+		t.Fatal("ask = false, want true")
 	}
 }
 

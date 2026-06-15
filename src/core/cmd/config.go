@@ -5,6 +5,7 @@ const defaultModel = "gpt-5.4-mini"
 type cliConfig struct {
 	AgentName  string
 	Model      string
+	Ask        bool
 	Command    string
 	Args       []string
 	Goal       string
@@ -27,6 +28,9 @@ func parseArgs(args []string) (cliConfig, bool) {
 			}
 			config.Model = args[1]
 			args = args[2:]
+		case "-ask":
+			config.Ask = true
+			args = args[1:]
 		case "--goal":
 			if len(args) < 2 {
 				return cliConfig{}, false

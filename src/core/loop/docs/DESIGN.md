@@ -323,6 +323,7 @@ Agent
 EvaluationAgent（可选）
 DecisionAgent（可选）
 UserInputFunc（可选）
+AskUser（可选）
 ```
 
 执行 Agent 负责写入正式产物目录；Engine 负责写入每轮过程文件：
@@ -334,6 +335,8 @@ evaluation.md
 loop_decision.md
 agent_raw_output.txt
 ```
+
+Engine 会在 Goal、Evaluation、Loop Decision prompt 前统一加入 storyc 运行上下文，明确当前 Agent 由 storyc CLI 调度，`.storyc` 是程序输出与运行记录目录，不应被当作用户原始输入或业务素材目录。
 
 如果未提供 `DecisionAgent`，Engine 使用 `RESULT` 标记进行最小规则决策：
 
@@ -349,12 +352,23 @@ RESULT: failed          -> failed
 ```text
 1. 将 reason、question、recommended answer 交给 UserInputFunc
 2. 等待开发者输入回答
-3. 将回答写入下一轮 GoalContext.DeveloperAnswer
-4. 将回答写入下一轮 Decision Prompt
-5. 继续下一轮 loop
+3. 空回答是错误输入，Engine 会返回错误；CLI 实现会在返回 Engine 前重新询问开发者
+4. 将非空回答写入下一轮 GoalContext.DeveloperAnswer
+5. 将非空回答写入下一轮 Decision Prompt
+6. 继续下一轮 loop
 ```
 
 如果未提供 `UserInputFunc`，或已达到最大轮次，Engine 保持原行为：返回 `ask_user` 决策，由调用方自行处理。
+
+如果 Evaluation 已明确返回 `RESULT: ask_user`，Engine 会直接进入 `UserInputFunc`，不会先调用 `DecisionAgent` 重新解释该决策，避免在人工确认前继续执行下一轮判断或工具调用。
+
+如果启用 `AskUser`，Engine 会在每次 Evaluation prompt 后追加人工澄清要求：
+
+```text
+存在疑问、冲突、不确定信息、证据不足、需求边界不清或无法自动确定的取舍时，必须返回 RESULT: ask_user，并提供 QUESTION 与 RECOMMENDED_ANSWER。QUESTION 必须控制在 500 字以内，只聚焦一个最需要开发者决策的核心问题。
+```
+
+该模式用于需要开发者清理所有疑问的场景，避免 Agent 静默替开发者做取舍。Engine 会兼容 `QUESTION:`、`问题：`、`疑问：` 等常见标签；如果验证 Agent 只返回 ask_user 但未提供问题，Engine 会基于验证文本生成一个简短确认问题。CLI 展示时会从问题文本中提取 `<summary>...</summary>`，以 `[SUMMARY]` 形式放到 `ASK_USER` 标记行，并用 `[REASON]`、`[QUESTION]`、`[SUGGEST]` 分块展示正文。
 
 ---
 

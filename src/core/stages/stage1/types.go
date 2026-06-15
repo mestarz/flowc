@@ -13,6 +13,7 @@ type Request struct {
 	Model        string
 	MaxIteration int
 	UserInput    loop.UserInputFunc
+	Ask          bool
 }
 
 // Result 返回 Stage 1 的主要产物路径。

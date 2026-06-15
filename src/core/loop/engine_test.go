@@ -2,6 +2,7 @@ package loop
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -169,6 +170,153 @@ QUESTION:
 	}
 	if !strings.Contains(decider.prompts[1], "保留公开审判现场") {
 		t.Fatalf("second decision prompt missing developer answer:\n%s", decider.prompts[1])
+	}
+}
+
+func TestEngineRejectsEmptyUserInput(t *testing.T) {
+	dir := t.TempDir()
+	writer := &scriptedAgent{replies: []string{"draft"}}
+	reviewer := &scriptedAgent{replies: []string{"RESULT: needs_revision\n\n需要澄清。"}}
+	decider := &scriptedAgent{replies: []string{`DECISION: ask_user
+
+QUESTION:
+总结目录应该命名为什么？`}}
+
+	_, err := Engine{
+		Agent:           writer,
+		EvaluationAgent: reviewer,
+		DecisionAgent:   decider,
+		MaxIteration:    2,
+		UserInput: func(ctx context.Context, req UserInputRequest) (string, error) {
+			_ = ctx
+			_ = req
+			return "", nil
+		},
+	}.Run(context.Background(), RunRequest{
+		Goal:       testGoal{},
+		Evaluation: testEvaluation{},
+		Context:    GoalContext{WorkDir: dir, OutputDir: t.TempDir()},
+		WorkflowID: "empty_ask_input_workflow",
+	})
+	if !errors.Is(err, errEmptyUserInput) {
+		t.Fatalf("err = %v, want errEmptyUserInput", err)
+	}
+	if len(writer.prompts) != 1 {
+		t.Fatalf("writer prompts = %d, want 1", len(writer.prompts))
+	}
+}
+
+func TestEngineSkipsDecisionAgentWhenEvaluationAsksUser(t *testing.T) {
+	dir := t.TempDir()
+	writer := &scriptedAgent{replies: []string{"draft 1", "draft 2"}}
+	reviewer := &scriptedAgent{replies: []string{`RESULT: ask_user
+
+QUESTION:
+总结目录应该命名为什么？
+
+RECOMMENDED_ANSWER:
+建议使用 analysis-summary。`, "RESULT: pass"}}
+	decider := &scriptedAgent{replies: []string{"DECISION: done"}}
+
+	result, err := Engine{
+		Agent:           writer,
+		EvaluationAgent: reviewer,
+		DecisionAgent:   decider,
+		MaxIteration:    2,
+		UserInput: func(ctx context.Context, req UserInputRequest) (string, error) {
+			_ = ctx
+			if req.Question != "总结目录应该命名为什么？" {
+				t.Fatalf("question = %q", req.Question)
+			}
+			return "analysis-summary", nil
+		},
+	}.Run(context.Background(), RunRequest{
+		Goal:       testGoal{},
+		Evaluation: testEvaluation{},
+		Context:    GoalContext{WorkDir: dir, OutputDir: t.TempDir()},
+		WorkflowID: "evaluation_ask_user_workflow",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.Action != LoopActionDone {
+		t.Fatalf("action = %q, want done", result.Action)
+	}
+	if len(decider.prompts) != 1 {
+		t.Fatalf("decision agent should only run after user input, prompts = %d", len(decider.prompts))
+	}
+	if !strings.Contains(decider.prompts[0], "analysis-summary") {
+		t.Fatalf("decision prompt missing developer answer:\n%s", decider.prompts[0])
+	}
+}
+
+func TestEngineAskUserPolicyAddsEvaluationPromptAndQuestion(t *testing.T) {
+	dir := t.TempDir()
+	writer := &scriptedAgent{replies: []string{"draft 1", "draft 2"}}
+	reviewer := &scriptedAgent{replies: []string{`RESULT: ask_user
+
+QUESTION:
+是否采用人工确认版本？
+
+RECOMMENDED_ANSWER:
+建议采用人工确认版本。`, "RESULT: pass"}}
+
+	result, err := Engine{
+		Agent:           writer,
+		EvaluationAgent: reviewer,
+		MaxIteration:    2,
+		AskUser:         true,
+		UserInput: func(ctx context.Context, req UserInputRequest) (string, error) {
+			_ = ctx
+			if req.Question != "是否采用人工确认版本？" {
+				t.Fatalf("question = %q, want 是否采用人工确认版本？", req.Question)
+			}
+			if req.RecommendedAnswer != "建议采用人工确认版本。" {
+				t.Fatalf("recommended answer = %q", req.RecommendedAnswer)
+			}
+			return "采用人工确认版本", nil
+		},
+	}.Run(context.Background(), RunRequest{
+		Goal:       testGoal{},
+		Evaluation: testEvaluation{},
+		Context:    GoalContext{WorkDir: dir, OutputDir: t.TempDir()},
+		WorkflowID: "ask_policy_workflow",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.Action != LoopActionDone {
+		t.Fatalf("action = %q, want done", result.Action)
+	}
+	if !strings.Contains(reviewer.prompts[0], "开发者人工澄清要求") {
+		t.Fatalf("evaluation prompt missing ask policy:\n%s", reviewer.prompts[0])
+	}
+}
+
+func TestEnginePromptsIncludeStorycAgentContext(t *testing.T) {
+	dir := t.TempDir()
+	writer := &scriptedAgent{replies: []string{"draft"}}
+	reviewer := &scriptedAgent{replies: []string{"RESULT: pass"}}
+
+	_, err := Engine{
+		Agent:           writer,
+		EvaluationAgent: reviewer,
+	}.Run(context.Background(), RunRequest{
+		Goal:       testGoal{},
+		Evaluation: testEvaluation{},
+		Context:    GoalContext{WorkDir: dir, OutputDir: t.TempDir()},
+		WorkflowID: "storyc_context_workflow",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, prompt := range []string{writer.prompts[0], reviewer.prompts[0]} {
+		if !strings.Contains(prompt, "你是 storyc 工程当前流程中的 Agent") {
+			t.Fatalf("prompt missing storyc agent context:\n%s", prompt)
+		}
+		if !strings.Contains(prompt, ".storyc 是 storyc 程序的输出与运行记录目录") {
+			t.Fatalf("prompt missing .storyc output context:\n%s", prompt)
+		}
 	}
 }
 

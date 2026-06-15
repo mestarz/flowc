@@ -6,12 +6,14 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"storyc/core/agent"
 )
 
 var errMissingAgent = errors.New("loop agent is required")
 var errMissingWorkflowID = errors.New("loop workflow id is required")
+var errEmptyUserInput = errors.New("ask_user answer is required")
 
 // Engine 执行 Goal -> Draft -> Evaluation -> Loop Decision 的公共循环。
 type Engine struct {
@@ -24,6 +26,7 @@ type Engine struct {
 	Options       map[string]string
 	DeveloperNote string
 	UserInput     UserInputFunc
+	AskUser       bool
 }
 
 // RunRequest 描述一次 Loop Engine 执行。
@@ -72,7 +75,7 @@ func (e Engine) Run(ctx context.Context, req RunRequest) (*RunResult, error) {
 		goalCtx := req.Context
 		goalCtx.Attempt = attempt
 		goalCtx.DeveloperAnswer = developerAnswer
-		prompt := req.Goal.BuildPrompt(goalCtx)
+		prompt := e.goalPrompt(req.Goal, goalCtx)
 		roundDir := filepath.Join(goalCtx.WorkDir, ".storyc", "runs", req.WorkflowID, fmt.Sprintf("round_%03d", attempt))
 		if err := os.MkdirAll(roundDir, 0o755); err != nil {
 			return nil, err
@@ -136,6 +139,9 @@ func (e Engine) Run(ctx context.Context, req RunRequest) (*RunResult, error) {
 			if err != nil {
 				return nil, err
 			}
+			if strings.TrimSpace(answer) == "" {
+				return nil, errEmptyUserInput
+			}
 			developerAnswer = answer
 			continue
 		}
@@ -178,6 +184,10 @@ func formatDecision(decision LoopDecision) string {
 	return text + "\n"
 }
 
+func (e Engine) goalPrompt(goal Goal, ctx GoalContext) string {
+	return storycAgentPrompt(ctx.WorkDir, ctx.OutputDir) + goal.BuildPrompt(ctx)
+}
+
 func (e Engine) runEvaluation(ctx context.Context, req RunRequest, goalCtx GoalContext, prompt string, task *agent.TaskResult, result *RunResult) (EvaluationResult, error) {
 	evaluationCtx := EvaluationContext{
 		GoalName:    req.Goal.Name(),
@@ -193,7 +203,7 @@ func (e Engine) runEvaluation(ctx context.Context, req RunRequest, goalCtx GoalC
 		evaluationAgent = e.Agent
 	}
 	evaluationTask, err := evaluationAgent.Run(ctx, agent.TaskRequest{
-		Prompt:    req.Evaluation.BuildPrompt(evaluationCtx),
+		Prompt:    e.evaluationPrompt(req.Evaluation, evaluationCtx),
 		SessionID: result.EvaluationSessionID,
 		WorkDir:   goalCtx.WorkDir,
 		Model:     e.Model,
@@ -217,11 +227,14 @@ func (e Engine) runEvaluation(ctx context.Context, req RunRequest, goalCtx GoalC
 }
 
 func (e Engine) runDecision(ctx context.Context, req RunRequest, prompt string, evaluation EvaluationResult, result *RunResult, developerAnswer string) (LoopDecision, error) {
+	if evaluation.Status == EvaluationStatusAskUser {
+		return decisionFromEvaluation(evaluation), nil
+	}
 	if e.DecisionAgent == nil {
 		return decisionFromEvaluation(evaluation), nil
 	}
 	decisionTask, err := e.DecisionAgent.Run(ctx, agent.TaskRequest{
-		Prompt:    decisionPrompt(LoopContext{GoalName: req.Goal.Name(), GoalPrompt: prompt, EvaluationResult: evaluation, History: result.Iterations, DeveloperAnswer: developerAnswer}),
+		Prompt:    storycAgentPrompt(req.Context.WorkDir, req.Context.OutputDir) + decisionPrompt(LoopContext{GoalName: req.Goal.Name(), GoalPrompt: prompt, EvaluationResult: evaluation, History: result.Iterations, DeveloperAnswer: developerAnswer}),
 		SessionID: result.DecisionSessionID,
 		WorkDir:   req.Context.WorkDir,
 		Model:     e.Model,
@@ -237,4 +250,44 @@ func (e Engine) runDecision(ctx context.Context, req RunRequest, prompt string, 
 		text = decisionTask.RawOutput
 	}
 	return parseLoopDecision(text), nil
+}
+
+func (e Engine) evaluationPrompt(evaluation Evaluation, ctx EvaluationContext) string {
+	prompt := storycAgentPrompt(ctx.WorkDir, ctx.OutputDir) + evaluation.BuildPrompt(ctx)
+	if !e.AskUser {
+		return prompt
+	}
+	return prompt + askUserEvaluationPolicy()
+}
+
+func storycAgentPrompt(workDir string, outputDir string) string {
+	return fmt.Sprintf(`storyc 运行上下文：
+- 你是 storyc 工程当前流程中的 Agent，正在由 storyc CLI 调度执行。
+- 当前工作目录：%s
+- 当前输出目录：%s
+- .storyc 是 storyc 程序的输出与运行记录目录，用于保存阶段产物、验证记录和 loop 过程；不要把 .storyc 当作用户原始输入目录，也不要把 .storyc/runs 中的过程文件当作待总结的业务素材。
+- 生成或修正产物时，以本轮 Goal 指定的输出目录和目标文件为准。
+
+`, workDir, outputDir)
+}
+
+func askUserEvaluationPolicy() string {
+	return `
+
+开发者人工澄清要求：
+- 如果发现任何疑问、冲突、不确定信息、证据不足、需求边界不清、实现取舍无法自动确定，必须返回 RESULT: ask_user。
+- 不要替开发者静默决定这些问题，也不要用推测结论绕过人工确认。
+- 返回 ask_user 时必须提供 QUESTION 和 RECOMMENDED_ANSWER。
+- QUESTION 必须在 500 字以内，只聚焦一个最需要开发者决策的核心问题，不要写背景长文或多段分析。
+- RECOMMENDED_ANSWER 可以给出建议答案或可选方案，便于开发者快速输入。
+- 输出格式如下：
+
+RESULT: ask_user
+
+QUESTION:
+需要开发者决策的核心问题。
+
+RECOMMENDED_ANSWER:
+建议答案或可选方案。
+`
 }

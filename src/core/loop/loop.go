@@ -17,6 +17,8 @@ const (
 	LoopActionFailed   LoopAction = "failed"
 )
 
+const maxUserQuestionLength = 500
+
 // LoopContext 是循环决策 Prompt 的公共输入。
 type LoopContext struct {
 	GoalName         string
@@ -77,8 +79,8 @@ func parseLoopDecision(text string) LoopDecision {
 	decision := LoopDecision{
 		Action:            LoopAction(value),
 		Reason:            blockValue(text, "REASON:"),
-		Question:          blockValue(text, "QUESTION:"),
-		RecommendedAnswer: blockValue(text, "RECOMMENDED_ANSWER:"),
+		Question:          askUserQuestion(text),
+		RecommendedAnswer: recommendedAnswer(text),
 	}
 	switch decision.Action {
 	case LoopActionContinue, LoopActionRevise, LoopActionAskUser, LoopActionDone, LoopActionFailed:
@@ -94,7 +96,12 @@ func decisionFromEvaluation(result EvaluationResult) LoopDecision {
 	case EvaluationStatusPass:
 		return LoopDecision{Action: LoopActionDone, Reason: "审查结果通过。"}
 	case EvaluationStatusAskUser:
-		return LoopDecision{Action: LoopActionAskUser, Reason: "审查结果需要开发者澄清。"}
+		return LoopDecision{
+			Action:            LoopActionAskUser,
+			Reason:            "审查结果需要开发者澄清。",
+			Question:          askUserQuestion(result.Text),
+			RecommendedAnswer: recommendedAnswer(result.Text),
+		}
 	case EvaluationStatusFailed:
 		return LoopDecision{Action: LoopActionFailed, Reason: "审查结果失败。"}
 	default:
@@ -125,7 +132,7 @@ func blockValue(text string, marker string) string {
 		var block []string
 		for _, next := range lines[index+1:] {
 			trimmed := strings.TrimSpace(next)
-			if strings.HasSuffix(trimmed, ":") || strings.HasPrefix(trimmed, "DECISION:") {
+			if isBlockBoundary(trimmed) {
 				break
 			}
 			block = append(block, next)
@@ -133,4 +140,53 @@ func blockValue(text string, marker string) string {
 		return strings.TrimSpace(strings.Join(block, "\n"))
 	}
 	return ""
+}
+
+func isBlockBoundary(text string) bool {
+	if strings.HasSuffix(text, ":") || strings.HasSuffix(text, "：") {
+		return true
+	}
+	return strings.HasPrefix(text, "DECISION:") || strings.HasPrefix(text, "RESULT:")
+}
+
+func askUserQuestion(text string) string {
+	question := firstBlockValue(text, []string{"QUESTION:", "Question:", "question:", "问题：", "问题:", "疑问：", "疑问:", "需要确认：", "需要确认:"})
+	if question == "" {
+		question = fallbackQuestion(text)
+	}
+	return limitText(question, maxUserQuestionLength)
+}
+
+func recommendedAnswer(text string) string {
+	return firstBlockValue(text, []string{"RECOMMENDED_ANSWER:", "Recommended answer:", "recommended_answer:", "建议：", "建议:", "推荐答案：", "推荐答案:"})
+}
+
+func firstBlockValue(text string, markers []string) string {
+	for _, marker := range markers {
+		value := blockValue(text, marker)
+		if value != "" {
+			return value
+		}
+	}
+	return ""
+}
+
+func fallbackQuestion(text string) string {
+	content := strings.TrimSpace(text)
+	content = strings.ReplaceAll(content, "RESULT: ask_user", "")
+	content = strings.ReplaceAll(content, "result: ask_user", "")
+	content = strings.TrimSpace(content)
+	if content == "" {
+		return "验证阶段需要开发者确认：请说明下一步应如何处理。"
+	}
+	return "验证阶段需要开发者确认：" + content
+}
+
+func limitText(text string, maxLength int) string {
+	text = strings.TrimSpace(text)
+	runes := []rune(text)
+	if len(runes) <= maxLength {
+		return text
+	}
+	return strings.TrimSpace(string(runes[:maxLength]))
 }

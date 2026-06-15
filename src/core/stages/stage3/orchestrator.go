@@ -45,7 +45,7 @@ func Run(ctx context.Context, req Request) (*Result, error) {
 		return nil, err
 	}
 
-	engine := loop.Engine{Agent: req.Agent, Model: req.Model, MaxIteration: req.MaxIteration, UserInput: req.UserInput}
+	engine := loop.Engine{Agent: req.Agent, Model: req.Model, MaxIteration: req.MaxIteration, UserInput: req.UserInput, AskUser: req.Ask}
 	_, err = engine.Run(ctx, loop.RunRequest{
 		Goal:       EventGraphGoal{Blueprints: blueprints, Graph: graph},
 		Evaluation: EventGraphEvaluation{},
