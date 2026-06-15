@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"os"
 	"os/exec"
@@ -24,8 +25,9 @@ const (
 
 // Client 负责通过本机 Codex CLI 下发任务。
 type Client struct {
-	BinaryPath string
-	status     *statusStore
+	BinaryPath  string
+	EventWriter io.Writer
+	status      *statusStore
 }
 
 var _ agent.Agent = Client{}
@@ -58,18 +60,25 @@ func (c Client) Run(ctx context.Context, req agent.TaskRequest) (*agent.TaskResu
 
 	cmd := exec.CommandContext(ctx, c.binaryPath(), c.args(req, lastMessagePath)...)
 	cmd.Dir = req.WorkDir
-	cmd.Stdin = bytes.NewBufferString(req.Prompt)
+	cmd.Stdin = bytes.NewBufferString(withProgressSummaryInstruction(req.Prompt))
 
 	var stdout bytes.Buffer
 	var stderr bytes.Buffer
 	statusWriter := newStatusWriter(statuses, req.SessionID)
-	cmd.Stdout = io.MultiWriter(&stdout, statusWriter)
+	stdoutWriters := []io.Writer{&stdout, statusWriter}
+	if c.EventWriter != nil {
+		stdoutWriters = append(stdoutWriters, newEventWriter(c.EventWriter))
+	}
+	cmd.Stdout = io.MultiWriter(stdoutWriters...)
 	cmd.Stderr = &stderr
 
 	err = cmd.Run()
 	statusWriter.flush()
 	lastMessage, readErr := os.ReadFile(lastMessagePath)
 	if err != nil {
+		if strings.TrimSpace(stderr.String()) != "" {
+			return nil, fmt.Errorf("%w: %s", err, strings.TrimSpace(stderr.String()))
+		}
 		return nil, err
 	}
 	if readErr != nil {
@@ -138,6 +147,7 @@ func (c Client) args(req agent.TaskRequest, lastMessagePath string) []string {
 func appendNewTaskArgs(args []string, req agent.TaskRequest) []string {
 	if req.WorkDir != "" {
 		args = append(args, "--cd", req.WorkDir)
+		args = append(args, "--skip-git-repo-check")
 	}
 	if req.Model != "" {
 		args = append(args, "--model", req.Model)

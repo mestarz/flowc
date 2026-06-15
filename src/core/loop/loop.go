@@ -1,6 +1,7 @@
 package loop
 
 import (
+	"context"
 	"strings"
 
 	"storyc/core/agent"
@@ -32,6 +33,18 @@ type LoopDecision struct {
 	Question          string
 	RecommendedAnswer string
 }
+
+// UserInputRequest 描述 ask_user 阶段需要展示给开发者的问题。
+type UserInputRequest struct {
+	GoalName          string
+	Attempt           int
+	Reason            string
+	Question          string
+	RecommendedAnswer string
+}
+
+// UserInputFunc 读取开发者针对 ask_user 问题的回答。
+type UserInputFunc func(ctx context.Context, req UserInputRequest) (string, error)
 
 // Iteration 记录一次生成、审查和循环决策。
 type Iteration struct {

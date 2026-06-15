@@ -58,7 +58,7 @@ func TestRunWritesStage2Outputs(t *testing.T) {
 	assertFileContains(t, result.MainlineBlueprintPath, `BP_001`)
 	assertFileContains(t, result.BlueprintGraphPath, `"nodes"`)
 	assertFileContains(t, result.EvidenceReportPath, `evidenceCount: 1`)
-	assertFileContains(t, filepath.Join(dir, ".storyz", "runs", WorkflowID, "round_001", "loop_decision.md"), `DECISION: done`)
+	assertFileContains(t, filepath.Join(dir, ".storyc", "runs", WorkflowID, "round_001", "loop_decision.md"), `DECISION: done`)
 }
 
 func writeStage1Fixture(t *testing.T, dir string) {

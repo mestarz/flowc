@@ -1,4 +1,4 @@
-package main
+package cmd
 
 import (
 	"bytes"
@@ -78,6 +78,8 @@ func TestAgentTaskName(t *testing.T) {
 		"你是 Stage 2 蓝图生成 Agent":                   "blueprint",
 		"你是 Stage 3 事件图生成 Agent":                  "event-graph",
 		"请审查 Stage 1 Story Material Pack 是否满足目标。": "evaluation",
+		"请完成以下开发者自定义目标。":                          "custom-goal",
+		"请按以下开发者自定义验证目标审查本轮结果。":                   "custom-evaluation",
 	}
 	for prompt, want := range cases {
 		if got := agentTaskName(prompt); got != want {

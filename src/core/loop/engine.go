@@ -23,6 +23,7 @@ type Engine struct {
 	MaxIteration  int
 	Options       map[string]string
 	DeveloperNote string
+	UserInput     UserInputFunc
 }
 
 // RunRequest 描述一次 Loop Engine 执行。
@@ -65,12 +66,14 @@ func (e Engine) Run(ctx context.Context, req RunRequest) (*RunResult, error) {
 		EvaluationSessionID: req.EvaluationSessionID,
 		DecisionSessionID:   req.DecisionSessionID,
 	}
+	developerAnswer := e.DeveloperNote
 
 	for attempt := 1; attempt <= iterationLimit; attempt++ {
 		goalCtx := req.Context
 		goalCtx.Attempt = attempt
+		goalCtx.DeveloperAnswer = developerAnswer
 		prompt := req.Goal.BuildPrompt(goalCtx)
-		roundDir := filepath.Join(goalCtx.WorkDir, ".storyz", "runs", req.WorkflowID, fmt.Sprintf("round_%03d", attempt))
+		roundDir := filepath.Join(goalCtx.WorkDir, ".storyc", "runs", req.WorkflowID, fmt.Sprintf("round_%03d", attempt))
 		if err := os.MkdirAll(roundDir, 0o755); err != nil {
 			return nil, err
 		}
@@ -102,7 +105,7 @@ func (e Engine) Run(ctx context.Context, req RunRequest) (*RunResult, error) {
 			return nil, err
 		}
 
-		decision, err := e.runDecision(ctx, req, prompt, evaluation, result)
+		decision, err := e.runDecision(ctx, req, prompt, evaluation, result, developerAnswer)
 		if err != nil {
 			return nil, err
 		}
@@ -122,6 +125,20 @@ func (e Engine) Run(ctx context.Context, req RunRequest) (*RunResult, error) {
 		result.Action = decision.Action
 		result.Decision = decision
 
+		if decision.Action == LoopActionAskUser && e.UserInput != nil && attempt < iterationLimit {
+			answer, err := e.UserInput(ctx, UserInputRequest{
+				GoalName:          req.Goal.Name(),
+				Attempt:           attempt,
+				Reason:            decision.Reason,
+				Question:          decision.Question,
+				RecommendedAnswer: decision.RecommendedAnswer,
+			})
+			if err != nil {
+				return nil, err
+			}
+			developerAnswer = answer
+			continue
+		}
 		if decision.Action == LoopActionDone || decision.Action == LoopActionAskUser || decision.Action == LoopActionFailed {
 			return result, nil
 		}
@@ -199,12 +216,12 @@ func (e Engine) runEvaluation(ctx context.Context, req RunRequest, goalCtx GoalC
 	}, nil
 }
 
-func (e Engine) runDecision(ctx context.Context, req RunRequest, prompt string, evaluation EvaluationResult, result *RunResult) (LoopDecision, error) {
+func (e Engine) runDecision(ctx context.Context, req RunRequest, prompt string, evaluation EvaluationResult, result *RunResult, developerAnswer string) (LoopDecision, error) {
 	if e.DecisionAgent == nil {
 		return decisionFromEvaluation(evaluation), nil
 	}
 	decisionTask, err := e.DecisionAgent.Run(ctx, agent.TaskRequest{
-		Prompt:    decisionPrompt(LoopContext{GoalName: req.Goal.Name(), GoalPrompt: prompt, EvaluationResult: evaluation, History: result.Iterations, DeveloperAnswer: e.DeveloperNote}),
+		Prompt:    decisionPrompt(LoopContext{GoalName: req.Goal.Name(), GoalPrompt: prompt, EvaluationResult: evaluation, History: result.Iterations, DeveloperAnswer: developerAnswer}),
 		SessionID: result.DecisionSessionID,
 		WorkDir:   req.Context.WorkDir,
 		Model:     e.Model,

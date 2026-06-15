@@ -80,10 +80,10 @@ func TestEngineDoneByEvaluationResult(t *testing.T) {
 	if result.Iterations[0].Evaluation.Status != EvaluationStatusPass {
 		t.Fatalf("evaluation status = %q, want pass", result.Iterations[0].Evaluation.Status)
 	}
-	assertFileContains(t, filepath.Join(dir, ".storyz", "runs", "test_workflow", "round_001", "goal.md"), "生成产物")
-	assertFileContains(t, filepath.Join(dir, ".storyz", "runs", "test_workflow", "round_001", "draft.md"), "draft")
-	assertFileContains(t, filepath.Join(dir, ".storyz", "runs", "test_workflow", "round_001", "evaluation.md"), "RESULT: pass")
-	assertFileContains(t, filepath.Join(dir, ".storyz", "runs", "test_workflow", "round_001", "loop_decision.md"), "DECISION: done")
+	assertFileContains(t, filepath.Join(dir, ".storyc", "runs", "test_workflow", "round_001", "goal.md"), "生成产物")
+	assertFileContains(t, filepath.Join(dir, ".storyc", "runs", "test_workflow", "round_001", "draft.md"), "draft")
+	assertFileContains(t, filepath.Join(dir, ".storyc", "runs", "test_workflow", "round_001", "evaluation.md"), "RESULT: pass")
+	assertFileContains(t, filepath.Join(dir, ".storyc", "runs", "test_workflow", "round_001", "loop_decision.md"), "DECISION: done")
 }
 
 func TestEngineUsesDecisionAgent(t *testing.T) {
@@ -122,6 +122,53 @@ RECOMMENDED_ANSWER:
 	}
 	if !strings.Contains(decider.prompts[0], "可选动作") {
 		t.Fatalf("decision prompt missing action list:\n%s", decider.prompts[0])
+	}
+}
+
+func TestEngineAsksUserAndContinues(t *testing.T) {
+	dir := t.TempDir()
+	writer := &scriptedAgent{replies: []string{"draft 1", "draft 2"}}
+	reviewer := &scriptedAgent{replies: []string{
+		"RESULT: needs_revision\n\n需要澄清。",
+		"RESULT: pass\n\n审查通过。",
+	}}
+	decider := &scriptedAgent{replies: []string{
+		`DECISION: ask_user
+
+QUESTION:
+是否保留公开审判现场？`,
+		"DECISION: done",
+	}}
+
+	result, err := Engine{
+		Agent:           writer,
+		EvaluationAgent: reviewer,
+		DecisionAgent:   decider,
+		MaxIteration:    2,
+		UserInput: func(ctx context.Context, req UserInputRequest) (string, error) {
+			_ = ctx
+			if !strings.Contains(req.Question, "公开审判现场") {
+				t.Fatalf("question = %q, want contain 公开审判现场", req.Question)
+			}
+			return "保留公开审判现场", nil
+		},
+	}.Run(context.Background(), RunRequest{
+		Goal:       testGoal{},
+		Evaluation: testEvaluation{},
+		Context:    GoalContext{WorkDir: dir, OutputDir: t.TempDir()},
+		WorkflowID: "ask_continue_workflow",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.Action != LoopActionDone {
+		t.Fatalf("action = %q, want done", result.Action)
+	}
+	if len(result.Iterations) != 2 {
+		t.Fatalf("iterations = %d, want 2", len(result.Iterations))
+	}
+	if !strings.Contains(decider.prompts[1], "保留公开审判现场") {
+		t.Fatalf("second decision prompt missing developer answer:\n%s", decider.prompts[1])
 	}
 }
 

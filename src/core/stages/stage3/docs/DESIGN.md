@@ -51,7 +51,7 @@ Stage 3 不再维护独立事件 Agent、本地模拟 Agent 和单独 review Age
 Loop Engine 写入：
 
 ```text
-.storyz/runs/stage3_event_graph/round_001/
+.storyc/runs/stage3_event_graph/round_001/
   goal.md
   draft.md
   evaluation.md

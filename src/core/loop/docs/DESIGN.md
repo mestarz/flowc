@@ -267,7 +267,7 @@ RECOMMENDED_ANSWER:
 推荐运行目录：
 
 ```text
-.storyz/
+.storyc/
   runs/
     {workflow_id}/
       round_001/
@@ -302,7 +302,7 @@ Loop Engine 不感知 Stage、Pass 或具体业务类型，只负责管理一次
 output_dir
 ```
 
-Loop Engine 只负责将运行过程记录到 `.storyz/runs/`，不负责决定最终产物写入位置。
+Loop Engine 只负责将运行过程记录到 `.storyc/runs/`，不负责决定最终产物写入位置。
 
 `runs/` 用于调试、审查、回放和问题定位，能够完整追踪每一轮 Goal、Draft、Evaluation 和 Loop Decision 的变化过程。
 
@@ -322,6 +322,7 @@ GoalContext
 Agent
 EvaluationAgent（可选）
 DecisionAgent（可选）
+UserInputFunc（可选）
 ```
 
 执行 Agent 负责写入正式产物目录；Engine 负责写入每轮过程文件：
@@ -343,6 +344,18 @@ RESULT: ask_user        -> ask_user
 RESULT: failed          -> failed
 ```
 
+如果决策为 `ask_user`，且调用方提供了 `UserInputFunc` 并仍有剩余轮次，Engine 会：
+
+```text
+1. 将 reason、question、recommended answer 交给 UserInputFunc
+2. 等待开发者输入回答
+3. 将回答写入下一轮 GoalContext.DeveloperAnswer
+4. 将回答写入下一轮 Decision Prompt
+5. 继续下一轮 loop
+```
+
+如果未提供 `UserInputFunc`，或已达到最大轮次，Engine 保持原行为：返回 `ask_user` 决策，由调用方自行处理。
+
 ---
 
 ## 6. 信息传递原则
@@ -360,7 +373,7 @@ review.md
 conflict_report.md
 ```
 
-所有 Agent 输出默认写入对应阶段目录或 `.storyz/runs/` 中，作为可追溯的工作记录。
+所有 Agent 输出默认写入对应阶段目录或 `.storyc/runs/` 中，作为可追溯的工作记录。
 
 不推荐将 Agent 的语义分析结果全部转换为复杂结构体，因为这会降低可读性，并增加 Prompt 与代码之间的耦合。
 
@@ -446,5 +459,5 @@ Loop:
 3. 大量业务约束放入 prompt，不塞进结构体参数。
 4. 中间产物优先 Markdown，方便开发者检查。
 5. JSON 只用于程序化索引、状态判断和最终稳定输出。
-6. 所有 round 输出写入 `.storyz/runs/`，正式阶段产物写入 `.storyz/stageN/`。
+6. 所有 round 输出写入 `.storyc/runs/`，正式阶段产物写入 `.storyc/stageN/`。
 7. Loop 决策必须允许 `ask_user`，无法自动解决的问题进入 grill-to。

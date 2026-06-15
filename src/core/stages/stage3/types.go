@@ -1,12 +1,17 @@
 package stage3
 
-import "storyc/core/agent"
+import (
+	"storyc/core/agent"
+	"storyc/core/loop"
+)
 
 // Request 描述一次 Stage 3 事件草稿生成任务。
 type Request struct {
-	WorkDir string
-	Agent   agent.Agent
-	Model   string
+	WorkDir      string
+	Agent        agent.Agent
+	Model        string
+	MaxIteration int
+	UserInput    loop.UserInputFunc
 }
 
 // Result 返回 Stage 3 的主要产物路径。

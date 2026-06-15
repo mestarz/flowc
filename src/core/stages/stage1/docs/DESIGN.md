@@ -20,7 +20,7 @@ loop.go        # Stage 1 workflow 标识和循环决策辅助
 storyc stage1 <source...>
 ```
 
-`source` 可以是文件或目录。目录输入会递归展开，并跳过 `.storyc`、`.storyz`、`.git`。
+`source` 可以是文件或目录。目录输入会递归展开，并跳过 `.storyc`、`.git`。
 
 ## 执行流程
 
@@ -45,7 +45,7 @@ Stage 1 不再维护拆分 Agent、审查 Agent、冲突 Agent 和本地模拟 A
 Loop Engine 写入：
 
 ```text
-.storyz/runs/stage1_material_pack/round_001/
+.storyc/runs/stage1_material_pack/round_001/
   goal.md
   draft.md
   evaluation.md

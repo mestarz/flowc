@@ -44,7 +44,7 @@ func Run(ctx context.Context, req Request) (*Result, error) {
 		return nil, err
 	}
 
-	engine := loop.Engine{Agent: req.Agent, Model: req.Model}
+	engine := loop.Engine{Agent: req.Agent, Model: req.Model, MaxIteration: req.MaxIteration, UserInput: req.UserInput}
 	_, err = engine.Run(ctx, loop.RunRequest{
 		Goal:       MaterialPackGoal{Sources: sources},
 		Evaluation: MaterialPackEvaluation{},
@@ -140,7 +140,7 @@ func filesInDir(root string) ([]string, error) {
 			return err
 		}
 		if entry.IsDir() {
-			if entry.Name() == ".storyc" || entry.Name() == ".storyz" || entry.Name() == ".git" {
+			if entry.Name() == ".storyc" || entry.Name() == ".git" {
 				return filepath.SkipDir
 			}
 			return nil

@@ -60,7 +60,7 @@ func TestRunWritesStage1Outputs(t *testing.T) {
 	assertFileContains(t, result.SourceMapPath, `src_001`)
 	assertFileContains(t, result.OpenQuestionPath, `[]`)
 	assertFileContains(t, filepath.Join(dir, ".storyc", "stage1", "material_pack", "README.md"), `# Story Material Pack`)
-	assertFileContains(t, filepath.Join(dir, ".storyz", "runs", WorkflowID, "round_001", "loop_decision.md"), `DECISION: done`)
+	assertFileContains(t, filepath.Join(dir, ".storyc", "runs", WorkflowID, "round_001", "loop_decision.md"), `DECISION: done`)
 }
 
 func assertFileContains(t *testing.T, path string, want string) {

@@ -44,7 +44,7 @@ func Run(ctx context.Context, req Request) (*Result, error) {
 	}
 	pack.ConfirmedDecisions = decisions
 
-	engine := loop.Engine{Agent: req.Agent, Model: req.Model}
+	engine := loop.Engine{Agent: req.Agent, Model: req.Model, MaxIteration: req.MaxIteration, UserInput: req.UserInput}
 	_, err = engine.Run(ctx, loop.RunRequest{
 		Goal:       BlueprintGoal{Goal: req.Goal, Pack: pack},
 		Evaluation: BlueprintEvaluation{},

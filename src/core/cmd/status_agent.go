@@ -1,4 +1,4 @@
-package main
+package cmd
 
 import (
 	"context"
@@ -41,7 +41,7 @@ func (a *statusAgent) Run(ctx context.Context, req agent.TaskRequest) (*agent.Ta
 	elapsed := time.Since(startedAt).Round(time.Millisecond)
 	if err != nil {
 		a.print("[fail] [%s] %s #%d after %s: %v", a.stage, taskName, taskID, elapsed, err)
-		return nil, err
+		return nil, reportedError{err: err}
 	}
 	if result.SessionID != "" {
 		a.print("[done] [%s] %s #%d in %s (session=%s)", a.stage, taskName, taskID, elapsed, result.SessionID)
@@ -49,6 +49,18 @@ func (a *statusAgent) Run(ctx context.Context, req agent.TaskRequest) (*agent.Ta
 	}
 	a.print("[done] [%s] %s #%d in %s", a.stage, taskName, taskID, elapsed)
 	return result, nil
+}
+
+type reportedError struct {
+	err error
+}
+
+func (e reportedError) Error() string {
+	return e.err.Error()
+}
+
+func (e reportedError) Unwrap() error {
+	return e.err
 }
 
 func (a *statusAgent) Status(ctx context.Context, req agent.StatusRequest) (*agent.AgentStatus, error) {
@@ -71,6 +83,10 @@ func agentTaskName(prompt string) string {
 		return "blueprint"
 	case strings.Contains(prompt, "Stage 3 事件图生成 Agent"):
 		return "event-graph"
+	case strings.Contains(prompt, "开发者自定义目标"):
+		return "custom-goal"
+	case strings.Contains(prompt, "开发者自定义验证目标"):
+		return "custom-evaluation"
 	default:
 		return "agent-task"
 	}

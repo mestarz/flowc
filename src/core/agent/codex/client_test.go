@@ -25,6 +25,7 @@ func TestArgsForNewTask(t *testing.T) {
 	want := []string{
 		"exec",
 		"--cd", "/repo",
+		"--skip-git-repo-check",
 		"--model", "gpt-5.4",
 		"--sandbox", "workspace-write",
 		"--ask-for-approval", "never",
