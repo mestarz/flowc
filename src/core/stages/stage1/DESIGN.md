@@ -1,0 +1,189 @@
+# Stage 1：故事材料包生成设计
+
+## 目标
+
+Stage 1 负责将大量原始输入整理成结构化的 **Story Material Pack / SMP**。它只做设定理解、证据抽取、冲突识别与问题澄清，不生成剧情蓝图、节点或代码。
+
+输入可以是人物文档、世界观、阵营设定、作者笔记、旧草稿、旧 Lua、聊天记录等。旧内容只作为材料，不是权威真相源。
+
+---
+
+## 工作目录
+
+所有中间产物写入当前执行命令目录下：
+
+```text
+.storyz/
+  stage1/
+    chunks/
+    split/
+    review/
+    conflicts/
+    questions/
+    decisions/
+    material_pack/
+```
+
+这样开发者可以随时检查、回放和识别每一步结果。
+
+---
+
+## 并行处理设计
+
+由于第一阶段输入可能很多，Orchestrator 先将原始输入切分为多个 chunk。
+
+切分规则：
+
+```text
+每个 chunk 最多 500 行
+保留 source path、起止行号、hash
+chunk 可并行处理
+```
+
+示例：
+
+```text
+.storyz/stage1/chunks/src_001_chunk_0001.json
+.storyz/stage1/chunks/src_001_chunk_0002.json
+```
+
+每个 chunk 独立进入拆分 Agent，最后由 Orchestrator 合并结果。
+
+---
+
+## 核心 Agent
+
+Stage 1 涉及三类 Agent。
+
+### 1. 拆分 Agent
+
+负责处理原始 chunk，抽取候选材料，并给出证据链。
+
+输出内容包括：
+
+```text
+角色
+阵营
+地点
+世界规则
+主题
+人物目标
+禁忌
+候选事实
+推断内容
+未决问题线索
+```
+
+每条结果必须包含 evidence：
+
+```json
+{
+  "text": "薇蕾塔不能被写成普通求救者",
+  "source": "sources/characters/薇蕾塔.md",
+  "lines": [12, 18],
+  "confidence": "high"
+}
+```
+
+### 2. 审查 Agent
+
+负责审查拆分 Agent 的输出和证据链。
+
+审查内容：
+
+```text
+证据是否支持结论
+是否存在过度推断
+是否缺少来源
+是否和其他材料冲突
+是否需要降级为 inferred 或 legacy
+```
+
+审查结果写入：
+
+```text
+.storyz/stage1/review/
+```
+
+### 3. 冲突解决 Agent
+
+负责尝试解决审查阶段发现的冲突。
+
+处理逻辑：
+
+```text
+canon 文档优先于 legacy
+用户最新回答优先于旧材料
+无法确定时不强行解决
+```
+
+如果冲突 Agent 无法解决，则生成 grill-to 问题。
+
+---
+
+## Grill-to 澄清逻辑
+
+无法自动解决的问题、冲突、疑问进入问题队列：
+
+```text
+.storyz/stage1/questions/open_questions.json
+```
+
+每个问题必须包含：
+
+```text
+问题
+推荐答案
+理由
+影响范围
+相关证据链
+阻塞的后续字段
+```
+
+系统一次只问开发者一个问题。开发者回答后，Orchestrator 将回答转成 confirmed decision，并写入：
+
+```text
+.storyz/stage1/decisions/decision_log.md
+.storyz/stage1/decisions/confirmed_decisions.json
+```
+
+---
+
+## 最终输出
+
+Stage 1 最终生成：
+
+```text
+.storyz/stage1/material_pack/story_material_pack.yaml
+.storyz/stage1/material_pack/source_map.json
+.storyz/stage1/material_pack/conflict_report.md
+.storyz/stage1/material_pack/validation_report.md
+```
+
+SMP 包含：
+
+```text
+project
+sources
+characters
+factions
+locations
+worldRules
+themes
+canonFacts
+inferredFacts
+legacyFacts
+conflicts
+openQuestions
+confirmedDecisions
+metadata
+```
+
+Stage 1 完成标准：
+
+```text
+所有事实有证据链
+旧材料不会自动覆盖 canon
+高风险冲突被解决或进入 grill-to
+SMP 可作为 Stage 2 的输入
+```

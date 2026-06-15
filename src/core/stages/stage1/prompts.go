@@ -1,0 +1,95 @@
+package stage1
+
+import (
+	"encoding/json"
+	"fmt"
+)
+
+func splitPrompt(chunk Chunk) string {
+	payload := mustJSON(chunk)
+	return fmt.Sprintf(`你是 Stage 1 拆分 Agent，只做设定理解、证据抽取、冲突线索识别，不生成剧情蓝图、节点或代码。
+
+输入 chunk:
+%s
+
+请只返回 JSON，不要 Markdown。结构必须符合：
+{
+  "chunkId": "string",
+  "characters": [],
+  "factions": [],
+  "locations": [],
+  "worldRules": [],
+  "themes": [],
+  "characterGoals": [],
+  "taboos": [],
+  "candidateFacts": [],
+  "inferredFacts": [],
+  "legacyFacts": [],
+  "questionClues": []
+}
+
+要求：
+- 每条材料必须有 evidence，包含 text/source/lines/confidence。
+- 旧草稿、旧 Lua、聊天记录只能进入 legacyFacts 或带 legacy 语义的条目，不得覆盖 canon。
+- 无证据的结论不要输出。
+- 推断内容必须进入 inferredFacts。
+`, payload)
+}
+
+func reviewPrompt(splits []SplitOutput) string {
+	payload := mustJSON(splits)
+	return fmt.Sprintf(`你是 Stage 1 审查 Agent，负责审查拆分 Agent 输出。
+
+拆分结果:
+%s
+
+请只返回 JSON，不要 Markdown。结构必须符合：
+{
+  "findings": [],
+  "conflicts": [],
+  "questions": []
+}
+
+审查重点：
+- evidence 是否支持结论。
+- 是否存在过度推断。
+- 是否缺少来源。
+- 是否和其他材料冲突。
+- 是否需要降级为 inferred 或 legacy。
+
+无法确定的问题放入 questions，每个问题必须包含 question/recommendation/reason/impact/evidence/blockedFields。
+`, payload)
+}
+
+func conflictPrompt(splits []SplitOutput, review *ReviewOutput) string {
+	payload := mustJSON(map[string]any{
+		"splits": splits,
+		"review": review,
+	})
+	return fmt.Sprintf(`你是 Stage 1 冲突解决 Agent，负责尝试解决审查阶段发现的冲突。
+
+材料与审查结果:
+%s
+
+请只返回 JSON，不要 Markdown。结构必须符合：
+{
+  "resolvedDecisions": [],
+  "conflicts": [],
+  "questions": []
+}
+
+处理规则：
+- canon 文档优先于 legacy。
+- 用户最新回答优先于旧材料。
+- 无法确定时不强行解决，保留 unresolved conflict，并生成 grill-to question。
+- 每个 question 必须包含 question/recommendation/reason/impact/evidence/blockedFields。
+`, payload)
+}
+
+func mustJSON(value any) string {
+	data, err := json.MarshalIndent(value, "", "  ")
+	if err != nil {
+		panic(err)
+	}
+	return string(data)
+}

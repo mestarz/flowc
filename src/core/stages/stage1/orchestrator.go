@@ -1,0 +1,248 @@
+package stage1
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"time"
+
+	"storyc/core/agent"
+)
+
+var errMissingAgent = errors.New("stage1 agent is required")
+
+// Run 执行 Stage 1，产出故事材料包和过程文件。
+func Run(ctx context.Context, req Request) (*Result, error) {
+	if req.Agent == nil {
+		return nil, errMissingAgent
+	}
+
+	workDir := req.WorkDir
+	if workDir == "" {
+		current, err := os.Getwd()
+		if err != nil {
+			return nil, err
+		}
+		workDir = current
+	}
+	req.WorkDir = workDir
+
+	dirs := stageDirs(workDir)
+	if err := createDirs(dirs); err != nil {
+		return nil, err
+	}
+
+	chunks, sources, err := splitSources(req.Sources, dirs["chunks"])
+	if err != nil {
+		return nil, err
+	}
+
+	splits, err := runSplitAgents(ctx, req, chunks, dirs["split"])
+	if err != nil {
+		return nil, err
+	}
+
+	review, err := runReviewAgent(ctx, req, splits, dirs["review"])
+	if err != nil {
+		return nil, err
+	}
+
+	conflictOutput, err := runConflictAgent(ctx, req, splits, review, dirs["conflicts"])
+	if err != nil {
+		return nil, err
+	}
+
+	pack := buildMaterialPack(workDir, sources, splits, review, conflictOutput, len(chunks))
+	if err := writeFinalOutputs(dirs, pack); err != nil {
+		return nil, err
+	}
+
+	return &Result{
+		StageDir:         filepath.Join(workDir, ".storyz", "stage1"),
+		MaterialPackPath: filepath.Join(dirs["material_pack"], "story_material_pack.yaml"),
+		SourceMapPath:    filepath.Join(dirs["material_pack"], "source_map.json"),
+		ConflictPath:     filepath.Join(dirs["material_pack"], "conflict_report.md"),
+		ValidationPath:   filepath.Join(dirs["material_pack"], "validation_report.md"),
+		OpenQuestionPath: filepath.Join(dirs["questions"], "open_questions.json"),
+	}, nil
+}
+
+func stageDirs(workDir string) map[string]string {
+	base := filepath.Join(workDir, ".storyz", "stage1")
+	return map[string]string{
+		"base":          base,
+		"chunks":        filepath.Join(base, "chunks"),
+		"split":         filepath.Join(base, "split"),
+		"review":        filepath.Join(base, "review"),
+		"conflicts":     filepath.Join(base, "conflicts"),
+		"questions":     filepath.Join(base, "questions"),
+		"decisions":     filepath.Join(base, "decisions"),
+		"material_pack": filepath.Join(base, "material_pack"),
+	}
+}
+
+func createDirs(dirs map[string]string) error {
+	for _, dir := range dirs {
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func splitSources(paths []string, chunkDir string) ([]Chunk, []SourceInfo, error) {
+	var chunks []Chunk
+	sources := make([]SourceInfo, 0, len(paths))
+	for sourceIndex, sourcePath := range paths {
+		text, err := os.ReadFile(sourcePath)
+		if err != nil {
+			return nil, nil, err
+		}
+		lines := sourceLines(string(text))
+		source := SourceInfo{
+			ID:   fmt.Sprintf("src_%03d", sourceIndex+1),
+			Path: sourcePath,
+		}
+		for start := 0; start < len(lines); start += MaxChunkLines {
+			end := start + MaxChunkLines
+			if end > len(lines) {
+				end = len(lines)
+			}
+			chunkText := strings.Join(lines[start:end], "\n")
+			hashBytes := sha256.Sum256([]byte(chunkText))
+			chunk := Chunk{
+				ID:        fmt.Sprintf("%s_chunk_%04d", source.ID, len(source.Chunks)+1),
+				Source:    sourcePath,
+				StartLine: start + 1,
+				EndLine:   end,
+				Hash:      hex.EncodeToString(hashBytes[:]),
+				Text:      chunkText,
+			}
+			chunks = append(chunks, chunk)
+			source.Chunks = append(source.Chunks, chunk.ID)
+			if err := writeJSON(filepath.Join(chunkDir, chunk.ID+".json"), chunk); err != nil {
+				return nil, nil, err
+			}
+		}
+		sources = append(sources, source)
+	}
+	return chunks, sources, nil
+}
+
+func sourceLines(text string) []string {
+	lines := strings.Split(text, "\n")
+	if len(lines) > 1 && lines[len(lines)-1] == "" {
+		return lines[:len(lines)-1]
+	}
+	return lines
+}
+
+func runSplitAgents(ctx context.Context, req Request, chunks []Chunk, outputDir string) ([]SplitOutput, error) {
+	splits := make([]SplitOutput, len(chunks))
+	errs := make(chan error, len(chunks))
+	var wg sync.WaitGroup
+
+	for index, chunk := range chunks {
+		wg.Add(1)
+		go func(index int, chunk Chunk) {
+			defer wg.Done()
+			result, err := req.Agent.Run(ctx, agent.TaskRequest{
+				Prompt:  splitPrompt(chunk),
+				WorkDir: req.WorkDir,
+				Model:   req.Model,
+			})
+			if err != nil {
+				errs <- err
+				return
+			}
+			var output SplitOutput
+			if err := json.Unmarshal([]byte(result.LastMessage), &output); err != nil {
+				errs <- err
+				return
+			}
+			if output.ChunkID == "" {
+				output.ChunkID = chunk.ID
+			}
+			splits[index] = output
+			errs <- writeJSON(filepath.Join(outputDir, chunk.ID+".json"), output)
+		}(index, chunk)
+	}
+
+	wg.Wait()
+	close(errs)
+	for err := range errs {
+		if err != nil {
+			return nil, err
+		}
+	}
+	return splits, nil
+}
+
+func runReviewAgent(ctx context.Context, req Request, splits []SplitOutput, outputDir string) (*ReviewOutput, error) {
+	result, err := req.Agent.Run(ctx, agent.TaskRequest{
+		Prompt:  reviewPrompt(splits),
+		WorkDir: req.WorkDir,
+		Model:   req.Model,
+	})
+	if err != nil {
+		return nil, err
+	}
+	var output ReviewOutput
+	if err := json.Unmarshal([]byte(result.LastMessage), &output); err != nil {
+		return nil, err
+	}
+	return &output, writeJSON(filepath.Join(outputDir, "review.json"), output)
+}
+
+func runConflictAgent(ctx context.Context, req Request, splits []SplitOutput, review *ReviewOutput, outputDir string) (*ConflictOutput, error) {
+	result, err := req.Agent.Run(ctx, agent.TaskRequest{
+		Prompt:  conflictPrompt(splits, review),
+		WorkDir: req.WorkDir,
+		Model:   req.Model,
+	})
+	if err != nil {
+		return nil, err
+	}
+	var output ConflictOutput
+	if err := json.Unmarshal([]byte(result.LastMessage), &output); err != nil {
+		return nil, err
+	}
+	return &output, writeJSON(filepath.Join(outputDir, "conflicts.json"), output)
+}
+
+func buildMaterialPack(workDir string, sources []SourceInfo, splits []SplitOutput, review *ReviewOutput, conflictOutput *ConflictOutput, chunkCount int) StoryMaterialPack {
+	var pack StoryMaterialPack
+	pack.Project = filepath.Base(workDir)
+	pack.Sources = sources
+	pack.Metadata = Metadata{
+		GeneratedAt: time.Now().Format(time.RFC3339),
+		ChunkCount:  chunkCount,
+		SourceCount: len(sources),
+	}
+
+	for _, split := range splits {
+		pack.Characters = append(pack.Characters, split.Characters...)
+		pack.Factions = append(pack.Factions, split.Factions...)
+		pack.Locations = append(pack.Locations, split.Locations...)
+		pack.WorldRules = append(pack.WorldRules, split.WorldRules...)
+		pack.Themes = append(pack.Themes, split.Themes...)
+		pack.CanonFacts = append(pack.CanonFacts, split.CandidateFacts...)
+		pack.InferredFacts = append(pack.InferredFacts, split.InferredFacts...)
+		pack.LegacyFacts = append(pack.LegacyFacts, split.LegacyFacts...)
+		pack.OpenQuestions = append(pack.OpenQuestions, split.QuestionClues...)
+	}
+
+	pack.Conflicts = append(pack.Conflicts, review.Conflicts...)
+	pack.OpenQuestions = append(pack.OpenQuestions, review.Questions...)
+	pack.Conflicts = append(pack.Conflicts, conflictOutput.Conflicts...)
+	pack.OpenQuestions = append(pack.OpenQuestions, conflictOutput.Questions...)
+	pack.ConfirmedDecisions = append(pack.ConfirmedDecisions, conflictOutput.ResolvedDecisions...)
+	return pack
+}
