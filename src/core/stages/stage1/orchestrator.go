@@ -4,7 +4,6 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -225,7 +224,7 @@ func runSplitAgents(ctx context.Context, req Request, chunks []Chunk, outputDir 
 				return
 			}
 			var output SplitOutput
-			if err := json.Unmarshal([]byte(result.LastMessage), &output); err != nil {
+			if err := unmarshalAgentJSON(result.LastMessage, &output); err != nil {
 				errs <- err
 				return
 			}
@@ -257,7 +256,7 @@ func runReviewAgent(ctx context.Context, req Request, splits []SplitOutput, outp
 		return nil, err
 	}
 	var output ReviewOutput
-	if err := json.Unmarshal([]byte(result.LastMessage), &output); err != nil {
+	if err := unmarshalAgentJSON(result.LastMessage, &output); err != nil {
 		return nil, err
 	}
 	return &output, writeJSON(filepath.Join(outputDir, "review.json"), output)
@@ -273,7 +272,7 @@ func runConflictAgent(ctx context.Context, req Request, splits []SplitOutput, re
 		return nil, err
 	}
 	var output ConflictOutput
-	if err := json.Unmarshal([]byte(result.LastMessage), &output); err != nil {
+	if err := unmarshalAgentJSON(result.LastMessage, &output); err != nil {
 		return nil, err
 	}
 	return &output, writeJSON(filepath.Join(outputDir, "conflicts.json"), output)

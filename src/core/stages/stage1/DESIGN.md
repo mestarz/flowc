@@ -132,6 +132,16 @@ Stage 1 涉及三类 Agent。
 }
 ```
 
+Agent 输出进入结构化解析前允许做有限归一化：
+
+```text
+evidence 单对象 → evidence 数组
+lines 单数字 → [line, line]
+lines 单元素数组 → [line, line]
+```
+
+归一化只处理 JSON 形态差异，不补充缺失证据，不伪造事实。最终落盘的 SMP 中 `evidence` 必须统一为数组。
+
 ### 2. 审查 Agent
 
 负责审查拆分 Agent 的输出和证据链。
