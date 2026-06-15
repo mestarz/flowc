@@ -19,12 +19,12 @@ const (
 
 // TaskRequest 描述一次 Agent 任务。
 type TaskRequest struct {
-	Prompt     string
-	SessionID  string
-	WorkDir    string
-	Model      string
-	OutputPath string
-	Options    map[string]string
+	Prompt    string
+	SessionID string
+	WorkDir   string
+	Model     string
+	OutputDir string
+	Options   map[string]string
 
 	Attachments []Attachment
 }
@@ -37,7 +37,7 @@ type Attachment struct {
 
 // TaskResult 描述一次 Agent 任务结果。
 //
-// Agent 的业务产物应写入 TaskRequest.OutputPath。LastMessage 只用于日志、状态展示或人工排查。
+// Agent 的业务产物应写入 TaskRequest.OutputDir。LastMessage 只用于日志、状态展示或人工排查。
 type TaskResult struct {
 	SessionID   string
 	LastMessage string

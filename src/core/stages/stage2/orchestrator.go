@@ -109,19 +109,18 @@ func readStage1Decisions(workDir string) ([]Decision, error) {
 }
 
 func runBlueprintAgent(ctx context.Context, req Request, pack StoryMaterialPack, outputDir string) (*BlueprintOutput, error) {
-	outputPath := filepath.Join(outputDir, "blueprint_output.json")
 	result, err := req.Agent.Run(ctx, agent.TaskRequest{
-		Prompt:     blueprintPrompt(req.Goal, pack, outputPath),
-		WorkDir:    req.WorkDir,
-		Model:      req.Model,
-		OutputPath: outputPath,
+		Prompt:    blueprintPrompt(req.Goal, pack, outputDir),
+		WorkDir:   req.WorkDir,
+		Model:     req.Model,
+		OutputDir: outputDir,
 	})
 	if err != nil {
 		return nil, err
 	}
 	_ = result
-	var output BlueprintOutput
-	if err := readJSON(outputPath, &output); err != nil {
+	output, err := readBlueprintOutputDir(outputDir)
+	if err != nil {
 		return nil, err
 	}
 	for _, blueprint := range output.Blueprints {
@@ -129,26 +128,53 @@ func runBlueprintAgent(ctx context.Context, req Request, pack StoryMaterialPack,
 			return nil, err
 		}
 	}
-	return &output, nil
+	return output, nil
 }
 
 func runReviewAgent(ctx context.Context, req Request, pack StoryMaterialPack, blueprints []Blueprint, graph BlueprintGraph, outputDir string) (*BlueprintReview, error) {
-	outputPath := filepath.Join(outputDir, "reasoning_review.json")
+	agentOutputDir := filepath.Join(outputDir, "review_agent")
+	if err := os.MkdirAll(agentOutputDir, 0o755); err != nil {
+		return nil, err
+	}
 	result, err := req.Agent.Run(ctx, agent.TaskRequest{
-		Prompt:     reviewPrompt(pack, blueprints, graph, outputPath),
-		WorkDir:    req.WorkDir,
-		Model:      req.Model,
-		OutputPath: outputPath,
+		Prompt:    reviewPrompt(pack, blueprints, graph, agentOutputDir),
+		WorkDir:   req.WorkDir,
+		Model:     req.Model,
+		OutputDir: agentOutputDir,
 	})
 	if err != nil {
 		return nil, err
 	}
 	_ = result
+	return readBlueprintReviewDir(agentOutputDir)
+}
+
+func readBlueprintOutputDir(dir string) (*BlueprintOutput, error) {
+	var output BlueprintOutput
+	err := readJSONFiles(dir, func(data []byte) error {
+		var part BlueprintOutput
+		if err := json.Unmarshal(data, &part); err != nil {
+			return err
+		}
+		output.Blueprints = append(output.Blueprints, part.Blueprints...)
+		output.Questions = append(output.Questions, part.Questions...)
+		return nil
+	})
+	return &output, err
+}
+
+func readBlueprintReviewDir(dir string) (*BlueprintReview, error) {
 	var review BlueprintReview
-	if err := readJSON(outputPath, &review); err != nil {
-		return nil, err
-	}
-	return &review, nil
+	err := readJSONFiles(dir, func(data []byte) error {
+		var part BlueprintReview
+		if err := json.Unmarshal(data, &part); err != nil {
+			return err
+		}
+		review.Findings = append(review.Findings, part.Findings...)
+		review.Questions = append(review.Questions, part.Questions...)
+		return nil
+	})
+	return &review, err
 }
 
 func buildGraph(blueprints []Blueprint) BlueprintGraph {

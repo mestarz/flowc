@@ -2,15 +2,31 @@ package stage1
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
+	"path/filepath"
+	"sort"
 )
 
-func readAgentJSON(path string, out any) error {
-	data, err := os.ReadFile(path)
+func readAgentJSONFiles(dir string, handle func([]byte) error) error {
+	paths, err := filepath.Glob(filepath.Join(dir, "*.json"))
 	if err != nil {
 		return err
 	}
-	return unmarshalAgentJSON(string(data), out)
+	if len(paths) == 0 {
+		return fmt.Errorf("agent output directory has no json files: %s", dir)
+	}
+	sort.Strings(paths)
+	for _, path := range paths {
+		data, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		if err := handle(data); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func unmarshalAgentJSON(data string, out any) error {

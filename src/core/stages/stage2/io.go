@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -65,12 +66,25 @@ func writeJSON(path string, value any) error {
 	return os.WriteFile(path, data, 0o644)
 }
 
-func readJSON(path string, value any) error {
-	data, err := os.ReadFile(path)
+func readJSONFiles(dir string, handle func([]byte) error) error {
+	paths, err := filepath.Glob(filepath.Join(dir, "*.json"))
 	if err != nil {
 		return err
 	}
-	return json.Unmarshal(data, value)
+	if len(paths) == 0 {
+		return fmt.Errorf("agent output directory has no json files: %s", dir)
+	}
+	sort.Strings(paths)
+	for _, path := range paths {
+		data, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		if err := handle(data); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func writeYAML(path string, value any) error {

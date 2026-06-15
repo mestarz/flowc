@@ -54,7 +54,7 @@ storyc --agent codex stage3
 
 CLI 会将 Agent 任务状态输出到 stderr，例如 event-split/event-review 的开始、完成、失败和耗时；stdout 保留最终产物路径，便于脚本读取。
 
-Agent 的职责是执行任务并写入 Orchestrator 指定的输出文件。Orchestrator 不把 Agent 最后一条回复当作业务数据，只从 `.storyc/stage3/` 中读取 Agent 写入的事件和审查中间产物，再生成图视图、报告和问题队列。
+Agent 的职责是执行任务并写入 Orchestrator 指定的输出目录。Orchestrator 只约束目录和 JSON 格式，不指定文件名或文件数量；Agent 可按任务需要拆成多个文件。Orchestrator 不把 Agent 最后一条回复当作业务数据，只从输出目录读取 Agent 写入的事件和审查中间产物，再生成图视图、报告和问题队列。
 
 ---
 

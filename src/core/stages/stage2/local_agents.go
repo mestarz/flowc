@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"path/filepath"
 	"strings"
 
 	"storyc/core/agent"
@@ -28,8 +29,8 @@ func (a LocalAgent) Run(ctx context.Context, req agent.TaskRequest) (*agent.Task
 	if err != nil {
 		return nil, err
 	}
-	if req.OutputPath != "" {
-		if err := writeJSON(req.OutputPath, output); err != nil {
+	if req.OutputDir != "" {
+		if err := writeJSON(filepath.Join(req.OutputDir, "output.json"), output); err != nil {
 			return nil, err
 		}
 	}
@@ -47,7 +48,7 @@ func localBlueprints(prompt string) BlueprintOutput {
 		Pack StoryMaterialPack `json:"pack"`
 	}
 	payload.Goal = textBetween(prompt, "用户目标:", "Story Material Pack:")
-	mustUnmarshalPromptJSON(prompt, "Story Material Pack:", "输出文件:", &payload.Pack)
+	mustUnmarshalPromptJSON(prompt, "Story Material Pack:", "输出目录:", &payload.Pack)
 
 	facts := payload.Pack.CanonFacts
 	if len(facts) == 0 {
@@ -112,7 +113,7 @@ func localReview(prompt string) BlueprintReview {
 		Blueprints []Blueprint       `json:"blueprints"`
 		Graph      BlueprintGraph    `json:"graph"`
 	}
-	mustUnmarshalPromptJSON(prompt, "输入:", "输出文件:", &payload)
+	mustUnmarshalPromptJSON(prompt, "输入:", "输出目录:", &payload)
 
 	var review BlueprintReview
 	for _, blueprint := range payload.Blueprints {

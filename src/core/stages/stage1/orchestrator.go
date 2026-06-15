@@ -358,20 +358,24 @@ func runSplitAgents(ctx context.Context, req Request, chunks []Chunk, outputDir 
 		wg.Add(1)
 		go func(index int, chunk Chunk) {
 			defer wg.Done()
-			outputPath := filepath.Join(outputDir, chunk.ID+".json")
+			chunkOutputDir := filepath.Join(outputDir, chunk.ID)
+			if err := os.MkdirAll(chunkOutputDir, 0o755); err != nil {
+				errs <- err
+				return
+			}
 			result, err := req.Agent.Run(ctx, agent.TaskRequest{
-				Prompt:     splitPrompt(chunk, outputPath),
-				WorkDir:    req.WorkDir,
-				Model:      req.Model,
-				OutputPath: outputPath,
+				Prompt:    splitPrompt(chunk, chunkOutputDir),
+				WorkDir:   req.WorkDir,
+				Model:     req.Model,
+				OutputDir: chunkOutputDir,
 			})
 			if err != nil {
 				errs <- err
 				return
 			}
 			_ = result
-			var output SplitOutput
-			if err := readAgentJSON(outputPath, &output); err != nil {
+			output, err := readSplitOutputDir(chunkOutputDir)
+			if err != nil {
 				errs <- err
 				return
 			}
@@ -394,41 +398,87 @@ func runSplitAgents(ctx context.Context, req Request, chunks []Chunk, outputDir 
 }
 
 func runReviewAgent(ctx context.Context, req Request, splits []SplitOutput, outputDir string) (*ReviewOutput, error) {
-	outputPath := filepath.Join(outputDir, "review.json")
 	result, err := req.Agent.Run(ctx, agent.TaskRequest{
-		Prompt:     reviewPrompt(splits, outputPath),
-		WorkDir:    req.WorkDir,
-		Model:      req.Model,
-		OutputPath: outputPath,
+		Prompt:    reviewPrompt(splits, outputDir),
+		WorkDir:   req.WorkDir,
+		Model:     req.Model,
+		OutputDir: outputDir,
 	})
 	if err != nil {
 		return nil, err
 	}
 	_ = result
-	var output ReviewOutput
-	if err := readAgentJSON(outputPath, &output); err != nil {
-		return nil, err
-	}
-	return &output, nil
+	return readReviewOutputDir(outputDir)
 }
 
 func runConflictAgent(ctx context.Context, req Request, splits []SplitOutput, review *ReviewOutput, outputDir string) (*ConflictOutput, error) {
-	outputPath := filepath.Join(outputDir, "conflicts.json")
 	result, err := req.Agent.Run(ctx, agent.TaskRequest{
-		Prompt:     conflictPrompt(splits, review, outputPath),
-		WorkDir:    req.WorkDir,
-		Model:      req.Model,
-		OutputPath: outputPath,
+		Prompt:    conflictPrompt(splits, review, outputDir),
+		WorkDir:   req.WorkDir,
+		Model:     req.Model,
+		OutputDir: outputDir,
 	})
 	if err != nil {
 		return nil, err
 	}
 	_ = result
+	return readConflictOutputDir(outputDir)
+}
+
+func readSplitOutputDir(dir string) (SplitOutput, error) {
+	var output SplitOutput
+	err := readAgentJSONFiles(dir, func(data []byte) error {
+		var part SplitOutput
+		if err := unmarshalAgentJSON(string(data), &part); err != nil {
+			return err
+		}
+		output.Characters = append(output.Characters, part.Characters...)
+		output.Factions = append(output.Factions, part.Factions...)
+		output.Locations = append(output.Locations, part.Locations...)
+		output.WorldRules = append(output.WorldRules, part.WorldRules...)
+		output.Themes = append(output.Themes, part.Themes...)
+		output.CharacterGoals = append(output.CharacterGoals, part.CharacterGoals...)
+		output.Taboos = append(output.Taboos, part.Taboos...)
+		output.CandidateFacts = append(output.CandidateFacts, part.CandidateFacts...)
+		output.InferredFacts = append(output.InferredFacts, part.InferredFacts...)
+		output.LegacyFacts = append(output.LegacyFacts, part.LegacyFacts...)
+		output.QuestionClues = append(output.QuestionClues, part.QuestionClues...)
+		if output.ChunkID == "" {
+			output.ChunkID = part.ChunkID
+		}
+		return nil
+	})
+	return output, err
+}
+
+func readReviewOutputDir(dir string) (*ReviewOutput, error) {
+	var output ReviewOutput
+	err := readAgentJSONFiles(dir, func(data []byte) error {
+		var part ReviewOutput
+		if err := unmarshalAgentJSON(string(data), &part); err != nil {
+			return err
+		}
+		output.Findings = append(output.Findings, part.Findings...)
+		output.Conflicts = append(output.Conflicts, part.Conflicts...)
+		output.Questions = append(output.Questions, part.Questions...)
+		return nil
+	})
+	return &output, err
+}
+
+func readConflictOutputDir(dir string) (*ConflictOutput, error) {
 	var output ConflictOutput
-	if err := readAgentJSON(outputPath, &output); err != nil {
-		return nil, err
-	}
-	return &output, nil
+	err := readAgentJSONFiles(dir, func(data []byte) error {
+		var part ConflictOutput
+		if err := unmarshalAgentJSON(string(data), &part); err != nil {
+			return err
+		}
+		output.ResolvedDecisions = append(output.ResolvedDecisions, part.ResolvedDecisions...)
+		output.Conflicts = append(output.Conflicts, part.Conflicts...)
+		output.Questions = append(output.Questions, part.Questions...)
+		return nil
+	})
+	return &output, err
 }
 
 func buildMaterialPack(workDir string, sources []SourceInfo, splits []SplitOutput, review *ReviewOutput, conflictOutput *ConflictOutput, chunkCount int) StoryMaterialPack {

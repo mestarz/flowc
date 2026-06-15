@@ -25,7 +25,7 @@ func (f *fakeAgent) Run(ctx context.Context, req agent.TaskRequest) (*agent.Task
 	switch {
 	case strings.Contains(req.Prompt, "审查 Agent"):
 		data := `{"findings":[],"conflicts":[],"questions":[]}`
-		return &agent.TaskResult{LastMessage: data}, os.WriteFile(req.OutputPath, []byte(data), 0o644)
+		return &agent.TaskResult{LastMessage: data}, os.WriteFile(filepath.Join(req.OutputDir, "review.json"), []byte(data), 0o644)
 	case strings.Contains(req.Prompt, "拆分 Agent"):
 		data := `{
 			"chunkId": "",
@@ -52,7 +52,7 @@ func (f *fakeAgent) Run(ctx context.Context, req agent.TaskRequest) (*agent.Task
 			"legacyFacts": [],
 			"questionClues": []
 		}`
-		return &agent.TaskResult{LastMessage: data}, os.WriteFile(req.OutputPath, []byte(data), 0o644)
+		return &agent.TaskResult{LastMessage: data}, os.WriteFile(filepath.Join(req.OutputDir, "split.json"), []byte(data), 0o644)
 	default:
 		data := `{
 			"resolvedDecisions": [{
@@ -64,7 +64,7 @@ func (f *fakeAgent) Run(ctx context.Context, req agent.TaskRequest) (*agent.Task
 			"conflicts": [],
 			"questions": []
 		}`
-		return &agent.TaskResult{LastMessage: data}, os.WriteFile(req.OutputPath, []byte(data), 0o644)
+		return &agent.TaskResult{LastMessage: data}, os.WriteFile(filepath.Join(req.OutputDir, "conflicts.json"), []byte(data), 0o644)
 	}
 }
 
@@ -91,6 +91,7 @@ func TestRunWritesStage1Outputs(t *testing.T) {
 
 	assertFileContains(t, filepath.Join(dir, ".storyc", "stage1", "chunks", "chunk_0001.json"), `"startLine": 1`)
 	assertFileContains(t, filepath.Join(dir, ".storyc", "stage1", "chunks", "chunk_0001.json"), `"endLine": 1`)
+	assertFileContains(t, filepath.Join(dir, ".storyc", "stage1", "split", "chunk_0001", "split.json"), `"characters"`)
 	assertFileContains(t, result.MaterialPackPath, `characters:`)
 	assertFileContains(t, result.SourceMapPath, `chunk_0001`)
 	assertFileContains(t, result.OpenQuestionPath, `[]`)

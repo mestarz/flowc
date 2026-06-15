@@ -5,16 +5,16 @@ import (
 	"fmt"
 )
 
-func eventPrompt(blueprints []Blueprint, graph BlueprintGraph, outputPath string) string {
+func eventPrompt(blueprints []Blueprint, graph BlueprintGraph, outputDir string) string {
 	return fmt.Sprintf(`你是 Stage 3 核心分支拆分 Agent，只能基于 Stage 2 产物生成事件节点草稿。
 
 输入:
 %s
 
-输出文件:
+输出目录:
 %s
 
-请把 JSON 结果写入输出文件。结构必须符合：
+请把 JSON 结果写入输出目录，文件数量和文件名由你决定，但每个 JSON 文件都必须符合：
 {
   "events": [],
   "questions": []
@@ -29,19 +29,19 @@ func eventPrompt(blueprints []Blueprint, graph BlueprintGraph, outputPath string
 `, mustJSON(map[string]any{
 		"blueprints": blueprints,
 		"graph":      graph,
-	}), outputPath)
+	}), outputDir)
 }
 
-func reviewPrompt(blueprints []Blueprint, graph BlueprintGraph, events []EventDraft, outputPath string) string {
+func reviewPrompt(blueprints []Blueprint, graph BlueprintGraph, events []EventDraft, outputDir string) string {
 	return fmt.Sprintf(`你是 Stage 3 验证 Agent，负责验证事件节点是否忠实于 Stage 2 蓝图。
 
 输入:
 %s
 
-输出文件:
+输出目录:
 %s
 
-请把 JSON 结果写入输出文件。结构必须符合：
+请把 JSON 结果写入输出目录，文件数量和文件名由你决定，但每个 JSON 文件都必须符合：
 {
   "findings": [],
   "questions": []
@@ -58,7 +58,7 @@ func reviewPrompt(blueprints []Blueprint, graph BlueprintGraph, events []EventDr
 		"blueprints": blueprints,
 		"graph":      graph,
 		"events":     events,
-	}), outputPath)
+	}), outputDir)
 }
 
 func mustJSON(value any) string {

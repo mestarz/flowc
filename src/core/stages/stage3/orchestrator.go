@@ -122,19 +122,18 @@ func readStage2Decisions(workDir string) ([]Decision, error) {
 }
 
 func runEventAgent(ctx context.Context, req Request, blueprints []Blueprint, graph BlueprintGraph, outputDir string) (*EventOutput, error) {
-	outputPath := filepath.Join(outputDir, "event_output.json")
 	result, err := req.Agent.Run(ctx, agent.TaskRequest{
-		Prompt:     eventPrompt(blueprints, graph, outputPath),
-		WorkDir:    req.WorkDir,
-		Model:      req.Model,
-		OutputPath: outputPath,
+		Prompt:    eventPrompt(blueprints, graph, outputDir),
+		WorkDir:   req.WorkDir,
+		Model:     req.Model,
+		OutputDir: outputDir,
 	})
 	if err != nil {
 		return nil, err
 	}
 	_ = result
-	var output EventOutput
-	if err := readJSON(outputPath, &output); err != nil {
+	output, err := readEventOutputDir(outputDir)
+	if err != nil {
 		return nil, err
 	}
 	for _, event := range output.Events {
@@ -142,26 +141,49 @@ func runEventAgent(ctx context.Context, req Request, blueprints []Blueprint, gra
 			return nil, err
 		}
 	}
-	return &output, nil
+	return output, nil
 }
 
 func runReviewAgent(ctx context.Context, req Request, blueprints []Blueprint, graph BlueprintGraph, events []EventDraft, outputDir string) (*EventReview, error) {
-	outputPath := filepath.Join(outputDir, "event_review.json")
 	result, err := req.Agent.Run(ctx, agent.TaskRequest{
-		Prompt:     reviewPrompt(blueprints, graph, events, outputPath),
-		WorkDir:    req.WorkDir,
-		Model:      req.Model,
-		OutputPath: outputPath,
+		Prompt:    reviewPrompt(blueprints, graph, events, outputDir),
+		WorkDir:   req.WorkDir,
+		Model:     req.Model,
+		OutputDir: outputDir,
 	})
 	if err != nil {
 		return nil, err
 	}
 	_ = result
+	return readEventReviewDir(outputDir)
+}
+
+func readEventOutputDir(dir string) (*EventOutput, error) {
+	var output EventOutput
+	err := readJSONFiles(dir, func(data []byte) error {
+		var part EventOutput
+		if err := json.Unmarshal(data, &part); err != nil {
+			return err
+		}
+		output.Events = append(output.Events, part.Events...)
+		output.Questions = append(output.Questions, part.Questions...)
+		return nil
+	})
+	return &output, err
+}
+
+func readEventReviewDir(dir string) (*EventReview, error) {
 	var review EventReview
-	if err := readJSON(outputPath, &review); err != nil {
-		return nil, err
-	}
-	return &review, nil
+	err := readJSONFiles(dir, func(data []byte) error {
+		var part EventReview
+		if err := json.Unmarshal(data, &part); err != nil {
+			return err
+		}
+		review.Findings = append(review.Findings, part.Findings...)
+		review.Questions = append(review.Questions, part.Questions...)
+		return nil
+	})
+	return &review, err
 }
 
 func buildGraphView(events []EventDraft) GraphView {

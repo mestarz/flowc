@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"path/filepath"
 	"strings"
 
 	"storyc/core/agent"
@@ -28,8 +29,8 @@ func (a LocalAgent) Run(ctx context.Context, req agent.TaskRequest) (*agent.Task
 	if err != nil {
 		return nil, err
 	}
-	if req.OutputPath != "" {
-		if err := writeJSON(req.OutputPath, output); err != nil {
+	if req.OutputDir != "" {
+		if err := writeJSON(filepath.Join(req.OutputDir, "output.json"), output); err != nil {
 			return nil, err
 		}
 	}
@@ -46,7 +47,7 @@ func localEvents(prompt string) EventOutput {
 		Blueprints []Blueprint    `json:"blueprints"`
 		Graph      BlueprintGraph `json:"graph"`
 	}
-	mustUnmarshalPromptJSON(prompt, "输入:", "输出文件:", &payload)
+	mustUnmarshalPromptJSON(prompt, "输入:", "输出目录:", &payload)
 
 	var output EventOutput
 	for _, blueprint := range payload.Blueprints {
@@ -118,7 +119,7 @@ func localReview(prompt string) EventReview {
 		Graph      BlueprintGraph `json:"graph"`
 		Events     []EventDraft   `json:"events"`
 	}
-	mustUnmarshalPromptJSON(prompt, "输入:", "输出文件:", &payload)
+	mustUnmarshalPromptJSON(prompt, "输入:", "输出目录:", &payload)
 
 	var review EventReview
 	eventsByBlueprint := map[string][]EventDraft{}
