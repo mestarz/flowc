@@ -1,6 +1,6 @@
 Stage 1 故事材料包方向。
 约束 SMP 生成、证据链、冲突处理与中间产物落盘。
-适用于 `.storyz/stage1/` 及 `src/core/stages/stage1/`。
+适用于 `.storyc/stage1/` 及 `src/core/stages/stage1/`。
 
 - Stage 1 只生成 Story Material Pack，不生成剧情蓝图、事件节点或代码。
 - 每个事实必须保留 evidence，包含来源路径、行号、原文和置信度。

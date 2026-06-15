@@ -12,12 +12,12 @@ Stage 3 不重新读取 Stage 1 材料，不直接读取原始文档，也不直
 ## 输入
 
 ```text
-.storyz/stage2/blueprints/*.yaml
-.storyz/stage2/mainline_blueprint.yaml
-.storyz/stage2/blueprint_graph.json
-.storyz/stage2/evidence_report.md
-.storyz/stage2/reasoning_validation_report.md
-.storyz/stage2/decisions/confirmed_decisions.json
+.storyc/stage2/blueprints/*.yaml
+.storyc/stage2/mainline_blueprint.yaml
+.storyc/stage2/blueprint_graph.json
+.storyc/stage2/evidence_report.md
+.storyc/stage2/reasoning_validation_report.md
+.storyc/stage2/decisions/confirmed_decisions.json
 ```
 
 其中蓝图可能包含：
@@ -41,21 +41,21 @@ Stage 3 不重新读取 Stage 1 材料，不直接读取原始文档，也不直
 ## 输出
 
 ```text
-.storyz/stage3/graph/
+.storyc/stage3/graph/
   graph_view.json
 
-.storyz/stage3/events/
+.storyc/stage3/events/
   event_drafts.json
   events/*.yaml
 
-.storyz/stage3/review/
+.storyc/stage3/review/
   validation_report.md
   branch_evidence_report.md
 
-.storyz/stage3/questions/
+.storyc/stage3/questions/
   open_questions.json
 
-.storyz/stage3/decisions/
+.storyc/stage3/decisions/
   confirmed_decisions.json
   decision_log.md
 ```

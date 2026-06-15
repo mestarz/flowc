@@ -11,9 +11,9 @@ Stage 2 不生成具体事件节点、不写正文细节、不导出代码。它
 ## 输入
 
 ```text
-.storyz/stage1/material_pack/story_material_pack.yaml
-.storyz/stage1/material_pack/source_map.json
-.storyz/stage1/decisions/confirmed_decisions.json
+.storyc/stage1/material_pack/story_material_pack.yaml
+.storyc/stage1/material_pack/source_map.json
+.storyc/stage1/decisions/confirmed_decisions.json
 用户指定的主线目标或分支目标
 ```
 
@@ -24,15 +24,15 @@ Stage 2 不生成具体事件节点、不写正文细节、不导出代码。它
 ## 输出
 
 ```text
-.storyz/stage2/blueprints/
+.storyc/stage2/blueprints/
   001_xxx.yaml
   002_xxx.yaml
 
-.storyz/stage2/mainline_blueprint.yaml
-.storyz/stage2/blueprint_graph.json
-.storyz/stage2/evidence_report.md
-.storyz/stage2/reasoning_validation_report.md
-.storyz/stage2/questions/open_questions.json
+.storyc/stage2/mainline_blueprint.yaml
+.storyc/stage2/blueprint_graph.json
+.storyc/stage2/evidence_report.md
+.storyc/stage2/reasoning_validation_report.md
+.storyc/stage2/questions/open_questions.json
 ```
 
 每个蓝图文件代表一个阶段，结构示例：
@@ -198,8 +198,8 @@ blueprint_graph.json
 一次只问开发者一个问题。回答后写入：
 
 ```text
-.storyz/stage2/decisions/confirmed_decisions.json
-.storyz/stage2/decisions/decision_log.md
+.storyc/stage2/decisions/confirmed_decisions.json
+.storyc/stage2/decisions/decision_log.md
 ```
 
 ---

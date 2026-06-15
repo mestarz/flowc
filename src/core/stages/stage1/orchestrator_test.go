@@ -86,12 +86,12 @@ func TestRunWritesStage1Outputs(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	assertFileContains(t, filepath.Join(dir, ".storyz", "stage1", "chunks", "src_001_chunk_0001.json"), `"startLine": 1`)
-	assertFileContains(t, filepath.Join(dir, ".storyz", "stage1", "chunks", "src_001_chunk_0001.json"), `"endLine": 1`)
+	assertFileContains(t, filepath.Join(dir, ".storyc", "stage1", "chunks", "src_001_chunk_0001.json"), `"startLine": 1`)
+	assertFileContains(t, filepath.Join(dir, ".storyc", "stage1", "chunks", "src_001_chunk_0001.json"), `"endLine": 1`)
 	assertFileContains(t, result.MaterialPackPath, `characters:`)
 	assertFileContains(t, result.SourceMapPath, `src_001_chunk_0001`)
 	assertFileContains(t, result.OpenQuestionPath, `[]`)
-	assertFileContains(t, filepath.Join(dir, ".storyz", "stage1", "decisions", "decision_log.md"), `保留 canon 材料`)
+	assertFileContains(t, filepath.Join(dir, ".storyc", "stage1", "decisions", "decision_log.md"), `保留 canon 材料`)
 }
 
 func TestSplitSourcesCreatesFiveHundredLineChunks(t *testing.T) {

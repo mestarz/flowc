@@ -1,6 +1,6 @@
 Stage 2 剧情蓝图方向。
 约束 SMP 到 Narrative Blueprint 的转换、证据继承和蓝图图谱。
-适用于 `.storyz/stage2/` 及 `src/core/stages/stage2/`。
+适用于 `.storyc/stage2/` 及 `src/core/stages/stage2/`。
 
 - Stage 2 只生成大粒度剧情蓝图，不生成事件节点、正文细节或代码。
 - Stage 2 只能以 Stage 1 SMP、source map 和 confirmed decisions 作为材料来源。

@@ -13,7 +13,7 @@ Stage 1 负责将大量原始输入整理成结构化的 **Story Material Pack /
 所有中间产物写入当前执行命令目录下：
 
 ```text
-.storyz/
+.storyc/
   stage1/
     chunks/
     split/
@@ -43,8 +43,8 @@ chunk 可并行处理
 示例：
 
 ```text
-.storyz/stage1/chunks/src_001_chunk_0001.json
-.storyz/stage1/chunks/src_001_chunk_0002.json
+.storyc/stage1/chunks/src_001_chunk_0001.json
+.storyc/stage1/chunks/src_001_chunk_0002.json
 ```
 
 每个 chunk 独立进入拆分 Agent，最后由 Orchestrator 合并结果。
@@ -102,7 +102,7 @@ Stage 1 涉及三类 Agent。
 审查结果写入：
 
 ```text
-.storyz/stage1/review/
+.storyc/stage1/review/
 ```
 
 ### 3. 冲突解决 Agent
@@ -126,7 +126,7 @@ canon 文档优先于 legacy
 无法自动解决的问题、冲突、疑问进入问题队列：
 
 ```text
-.storyz/stage1/questions/open_questions.json
+.storyc/stage1/questions/open_questions.json
 ```
 
 每个问题必须包含：
@@ -143,8 +143,8 @@ canon 文档优先于 legacy
 系统一次只问开发者一个问题。开发者回答后，Orchestrator 将回答转成 confirmed decision，并写入：
 
 ```text
-.storyz/stage1/decisions/decision_log.md
-.storyz/stage1/decisions/confirmed_decisions.json
+.storyc/stage1/decisions/decision_log.md
+.storyc/stage1/decisions/confirmed_decisions.json
 ```
 
 ---
@@ -154,10 +154,10 @@ canon 文档优先于 legacy
 Stage 1 最终生成：
 
 ```text
-.storyz/stage1/material_pack/story_material_pack.yaml
-.storyz/stage1/material_pack/source_map.json
-.storyz/stage1/material_pack/conflict_report.md
-.storyz/stage1/material_pack/validation_report.md
+.storyc/stage1/material_pack/story_material_pack.yaml
+.storyc/stage1/material_pack/source_map.json
+.storyc/stage1/material_pack/conflict_report.md
+.storyc/stage1/material_pack/validation_report.md
 ```
 
 SMP 包含：

@@ -56,7 +56,7 @@ func TestBuildGraphViewLinksBlueprintTargetToEntryEvent(t *testing.T) {
 
 func writeStage2Fixture(t *testing.T, dir string) {
 	t.Helper()
-	stageDir := filepath.Join(dir, ".storyz", "stage2")
+	stageDir := filepath.Join(dir, ".storyc", "stage2")
 	if err := os.MkdirAll(filepath.Join(stageDir, "decisions"), 0o755); err != nil {
 		t.Fatal(err)
 	}

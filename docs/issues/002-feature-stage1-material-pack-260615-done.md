@@ -15,7 +15,7 @@ Stage 1 需要将原始故事材料整理为 Story Material Pack，并保留证�
 
 - 切分输入源为最多 500 行的 chunk。
 - 调用拆分、审查、冲突解决阶段。
-- 写出 `.storyz/stage1/` 下的中间产物和最终 SMP。
+- 写出 `.storyc/stage1/` 下的中间产物和最终 SMP。
 
 ## 实现内容
 

@@ -65,7 +65,7 @@ func Run(ctx context.Context, req Request) (*Result, error) {
 	}
 
 	return &Result{
-		StageDir:         filepath.Join(workDir, ".storyz", "stage1"),
+		StageDir:         filepath.Join(workDir, ".storyc", "stage1"),
 		MaterialPackPath: filepath.Join(dirs["material_pack"], "story_material_pack.yaml"),
 		SourceMapPath:    filepath.Join(dirs["material_pack"], "source_map.json"),
 		ConflictPath:     filepath.Join(dirs["material_pack"], "conflict_report.md"),
@@ -75,7 +75,7 @@ func Run(ctx context.Context, req Request) (*Result, error) {
 }
 
 func stageDirs(workDir string) map[string]string {
-	base := filepath.Join(workDir, ".storyz", "stage1")
+	base := filepath.Join(workDir, ".storyc", "stage1")
 	return map[string]string{
 		"base":          base,
 		"chunks":        filepath.Join(base, "chunks"),

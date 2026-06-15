@@ -1,5 +1,5 @@
 # Stage 运行产物
-.storyz/
+.storyc/
 
 # Go 构建产物
 bin/

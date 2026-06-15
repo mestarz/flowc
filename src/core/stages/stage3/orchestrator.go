@@ -59,7 +59,7 @@ func Run(ctx context.Context, req Request) (*Result, error) {
 	}
 
 	return &Result{
-		StageDir:              filepath.Join(workDir, ".storyz", "stage3"),
+		StageDir:              filepath.Join(workDir, ".storyc", "stage3"),
 		GraphViewPath:         filepath.Join(dirs["graph"], "graph_view.json"),
 		EventDraftsPath:       filepath.Join(dirs["events"], "event_drafts.json"),
 		ValidationReportPath:  filepath.Join(dirs["review"], "validation_report.md"),
@@ -70,7 +70,7 @@ func Run(ctx context.Context, req Request) (*Result, error) {
 }
 
 func stageDirs(workDir string) map[string]string {
-	base := filepath.Join(workDir, ".storyz", "stage3")
+	base := filepath.Join(workDir, ".storyc", "stage3")
 	return map[string]string{
 		"base":         base,
 		"graph":        filepath.Join(base, "graph"),
@@ -92,7 +92,7 @@ func createDirs(dirs map[string]string) error {
 }
 
 func readBlueprints(workDir string) ([]Blueprint, error) {
-	path := filepath.Join(workDir, ".storyz", "stage2", "mainline_blueprint.yaml")
+	path := filepath.Join(workDir, ".storyc", "stage2", "mainline_blueprint.yaml")
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return nil, err
@@ -101,7 +101,7 @@ func readBlueprints(workDir string) ([]Blueprint, error) {
 }
 
 func readBlueprintGraph(workDir string) (BlueprintGraph, error) {
-	path := filepath.Join(workDir, ".storyz", "stage2", "blueprint_graph.json")
+	path := filepath.Join(workDir, ".storyc", "stage2", "blueprint_graph.json")
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return BlueprintGraph{}, err
@@ -111,7 +111,7 @@ func readBlueprintGraph(workDir string) (BlueprintGraph, error) {
 }
 
 func readStage2Decisions(workDir string) ([]Decision, error) {
-	path := filepath.Join(workDir, ".storyz", "stage2", "decisions", "confirmed_decisions.json")
+	path := filepath.Join(workDir, ".storyc", "stage2", "decisions", "confirmed_decisions.json")
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return nil, err

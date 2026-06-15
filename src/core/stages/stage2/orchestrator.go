@@ -59,7 +59,7 @@ func Run(ctx context.Context, req Request) (*Result, error) {
 	}
 
 	return &Result{
-		StageDir:                filepath.Join(workDir, ".storyz", "stage2"),
+		StageDir:                filepath.Join(workDir, ".storyc", "stage2"),
 		MainlineBlueprintPath:   filepath.Join(dirs["base"], "mainline_blueprint.yaml"),
 		BlueprintGraphPath:      filepath.Join(dirs["base"], "blueprint_graph.json"),
 		EvidenceReportPath:      filepath.Join(dirs["base"], "evidence_report.md"),
@@ -70,7 +70,7 @@ func Run(ctx context.Context, req Request) (*Result, error) {
 }
 
 func stageDirs(workDir string) map[string]string {
-	base := filepath.Join(workDir, ".storyz", "stage2")
+	base := filepath.Join(workDir, ".storyc", "stage2")
 	return map[string]string{
 		"base":       base,
 		"blueprints": filepath.Join(base, "blueprints"),
@@ -89,7 +89,7 @@ func createDirs(dirs map[string]string) error {
 }
 
 func readMaterialPack(workDir string) (StoryMaterialPack, error) {
-	path := filepath.Join(workDir, ".storyz", "stage1", "material_pack", "story_material_pack.yaml")
+	path := filepath.Join(workDir, ".storyc", "stage1", "material_pack", "story_material_pack.yaml")
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return StoryMaterialPack{}, err
@@ -98,7 +98,7 @@ func readMaterialPack(workDir string) (StoryMaterialPack, error) {
 }
 
 func readStage1Decisions(workDir string) ([]Decision, error) {
-	path := filepath.Join(workDir, ".storyz", "stage1", "decisions", "confirmed_decisions.json")
+	path := filepath.Join(workDir, ".storyc", "stage1", "decisions", "confirmed_decisions.json")
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return nil, err

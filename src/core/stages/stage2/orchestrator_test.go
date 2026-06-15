@@ -43,8 +43,8 @@ func TestParseMaterialPackYAMLKeepsEvidence(t *testing.T) {
 
 func writeStage1Fixture(t *testing.T, dir string) {
 	t.Helper()
-	materialDir := filepath.Join(dir, ".storyz", "stage1", "material_pack")
-	decisionDir := filepath.Join(dir, ".storyz", "stage1", "decisions")
+	materialDir := filepath.Join(dir, ".storyc", "stage1", "material_pack")
+	decisionDir := filepath.Join(dir, ".storyc", "stage1", "decisions")
 	if err := os.MkdirAll(materialDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
