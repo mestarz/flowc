@@ -1,0 +1,12 @@
+# Stage 运行产物
+.storyz/
+
+# Go 构建产物
+bin/
+*.test
+coverage.out
+
+# 本地临时文件
+*.tmp
+*.log
+.DS_Store
