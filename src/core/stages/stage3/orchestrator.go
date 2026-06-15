@@ -7,7 +7,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"storyc/core/agent"
+	"storyc/core/loop"
 )
 
 var errMissingAgent = errors.New("stage3 agent is required")
@@ -45,14 +45,36 @@ func Run(ctx context.Context, req Request) (*Result, error) {
 		return nil, err
 	}
 
-	eventOutput, err := runEventAgent(ctx, req, blueprints, graph, dirs["events_files"])
+	engine := loop.Engine{Agent: req.Agent, Model: req.Model}
+	_, err = engine.Run(ctx, loop.RunRequest{
+		Goal:       EventGraphGoal{Blueprints: blueprints, Graph: graph},
+		Evaluation: EventGraphEvaluation{},
+		WorkflowID: WorkflowID,
+		Context: loop.GoalContext{
+			ProjectDir: workDir,
+			WorkDir:    workDir,
+			OutputDir:  dirs["events_files"],
+			Artifact: loop.ArtifactSpec{
+				Path:   filepath.Join(dirs["events_files"], "event_output.json"),
+				Format: "json",
+				Name:   "Event Drafts",
+			},
+		},
+	})
 	if err != nil {
 		return nil, err
 	}
-	review, err := runReviewAgent(ctx, req, blueprints, graph, eventOutput.Events, dirs["review"])
+
+	eventOutput, err := readEventOutputDir(dirs["events_files"])
 	if err != nil {
 		return nil, err
 	}
+	for _, event := range eventOutput.Events {
+		if err := writeYAML(filepath.Join(dirs["events_files"], event.ID+".yaml"), event); err != nil {
+			return nil, err
+		}
+	}
+	review := &EventReview{}
 	graphView := buildGraphView(eventOutput.Events)
 	if err := writeFinalOutputs(dirs, graphView, eventOutput, review, decisions); err != nil {
 		return nil, err
@@ -70,16 +92,15 @@ func Run(ctx context.Context, req Request) (*Result, error) {
 }
 
 func stageDirs(workDir string) map[string]string {
-	config := DefaultConfig
 	base := filepath.Join(workDir, ".storyc", "stage3")
 	return map[string]string{
 		"base":         base,
-		"graph":        filepath.Join(base, config.GraphDir),
-		"events":       filepath.Join(base, config.EventsDir),
-		"events_files": filepath.Join(base, config.EventsDir, config.EventFilesDir),
-		"review":       filepath.Join(base, config.ReviewDir),
-		"questions":    filepath.Join(base, config.QuestionsDir),
-		"decisions":    filepath.Join(base, config.DecisionsDir),
+		"graph":        filepath.Join(base, "graph"),
+		"events":       filepath.Join(base, "events"),
+		"events_files": filepath.Join(base, "events", "events"),
+		"review":       filepath.Join(base, "review"),
+		"questions":    filepath.Join(base, "questions"),
+		"decisions":    filepath.Join(base, "decisions"),
 	}
 }
 
@@ -121,43 +142,6 @@ func readStage2Decisions(workDir string) ([]Decision, error) {
 	return decisions, json.Unmarshal(data, &decisions)
 }
 
-func runEventAgent(ctx context.Context, req Request, blueprints []Blueprint, graph BlueprintGraph, outputDir string) (*EventOutput, error) {
-	result, err := req.Agent.Run(ctx, agent.TaskRequest{
-		Prompt:    eventPrompt(blueprints, graph, outputDir),
-		WorkDir:   req.WorkDir,
-		Model:     req.Model,
-		OutputDir: outputDir,
-	})
-	if err != nil {
-		return nil, err
-	}
-	_ = result
-	output, err := readEventOutputDir(outputDir)
-	if err != nil {
-		return nil, err
-	}
-	for _, event := range output.Events {
-		if err := writeYAML(filepath.Join(outputDir, event.ID+".yaml"), event); err != nil {
-			return nil, err
-		}
-	}
-	return output, nil
-}
-
-func runReviewAgent(ctx context.Context, req Request, blueprints []Blueprint, graph BlueprintGraph, events []EventDraft, outputDir string) (*EventReview, error) {
-	result, err := req.Agent.Run(ctx, agent.TaskRequest{
-		Prompt:    reviewPrompt(blueprints, graph, events, outputDir),
-		WorkDir:   req.WorkDir,
-		Model:     req.Model,
-		OutputDir: outputDir,
-	})
-	if err != nil {
-		return nil, err
-	}
-	_ = result
-	return readEventReviewDir(outputDir)
-}
-
 func readEventOutputDir(dir string) (*EventOutput, error) {
 	var output EventOutput
 	err := readJSONFiles(dir, func(data []byte) error {
@@ -170,20 +154,6 @@ func readEventOutputDir(dir string) (*EventOutput, error) {
 		return nil
 	})
 	return &output, err
-}
-
-func readEventReviewDir(dir string) (*EventReview, error) {
-	var review EventReview
-	err := readJSONFiles(dir, func(data []byte) error {
-		var part EventReview
-		if err := json.Unmarshal(data, &part); err != nil {
-			return err
-		}
-		review.Findings = append(review.Findings, part.Findings...)
-		review.Questions = append(review.Questions, part.Questions...)
-		return nil
-	})
-	return &review, err
 }
 
 func buildGraphView(events []EventDraft) GraphView {

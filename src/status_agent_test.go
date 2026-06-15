@@ -37,14 +37,14 @@ func TestStatusAgentPrintsStartAndDone(t *testing.T) {
 		writer:    &output,
 	}
 
-	_, err := wrapped.Run(context.Background(), agent.TaskRequest{Prompt: "你是 Stage 1 拆分 Agent"})
+	_, err := wrapped.Run(context.Background(), agent.TaskRequest{Prompt: "你是 Stage 1 材料整理 Agent"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	text := output.String()
 	for _, want := range []string{
-		"[start] [stage1] split #1 (agent=codex)",
-		"[done] [stage1] split #1",
+		"[start] [stage1] material-pack #1 (agent=codex)",
+		"[done] [stage1] material-pack #1",
 		"session=session-1",
 	} {
 		if !strings.Contains(text, want) {
@@ -62,25 +62,22 @@ func TestStatusAgentPrintsFailure(t *testing.T) {
 		writer:    &output,
 	}
 
-	_, err := wrapped.Run(context.Background(), agent.TaskRequest{Prompt: "你是 Stage 2 推理链条验证 Agent"})
+	_, err := wrapped.Run(context.Background(), agent.TaskRequest{Prompt: "请审查 Stage 2 Narrative Blueprint 是否满足目标。"})
 	if err == nil {
 		t.Fatal("expected error")
 	}
 	text := output.String()
-	if !strings.Contains(text, "[fail] [stage2] reasoning-review #1") {
+	if !strings.Contains(text, "[fail] [stage2] evaluation #1") {
 		t.Fatalf("output does not contain failure status\n%s", text)
 	}
 }
 
 func TestAgentTaskName(t *testing.T) {
 	cases := map[string]string{
-		"拆分 Agent": "split",
-		"你是 Stage 1 审查 Agent，负责审查拆分 Agent 输出。": "review",
-		"冲突解决 Agent":                "conflict",
-		"Narrative Blueprint Agent": "blueprint",
-		"推理链条验证 Agent":              "reasoning-review",
-		"核心分支拆分 Agent":              "event-split",
-		"验证 Agent":                  "event-review",
+		"你是 Stage 1 材料整理 Agent":                   "material-pack",
+		"你是 Stage 2 蓝图生成 Agent":                   "blueprint",
+		"你是 Stage 3 事件图生成 Agent":                  "event-graph",
+		"请审查 Stage 1 Story Material Pack 是否满足目标。": "evaluation",
 	}
 	for prompt, want := range cases {
 		if got := agentTaskName(prompt); got != want {

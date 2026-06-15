@@ -2,13 +2,13 @@ package main
 
 import "testing"
 
-func TestParseArgsDefaultsToLocalAgent(t *testing.T) {
+func TestParseArgsDefaultsToCodexAgent(t *testing.T) {
 	config, ok := parseArgs([]string{"stage1", "story/"})
 	if !ok {
 		t.Fatal("parse failed")
 	}
-	if config.AgentName != "local" {
-		t.Fatalf("agent = %q, want local", config.AgentName)
+	if config.AgentName != "codex" {
+		t.Fatalf("agent = %q, want codex", config.AgentName)
 	}
 	if config.Command != "stage1" {
 		t.Fatalf("command = %q, want stage1", config.Command)

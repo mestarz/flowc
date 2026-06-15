@@ -42,7 +42,7 @@ func printUsage() {
 }
 
 func parseArgs(args []string) (cliConfig, bool) {
-	config := cliConfig{AgentName: "local"}
+	config := cliConfig{AgentName: "codex"}
 	for len(args) > 0 {
 		if args[0] != "--agent" {
 			break
@@ -121,9 +121,6 @@ func stage1Agent(agentName string) agent.Agent {
 	if agentName == "codex" {
 		return newStatusAgent("stage1", agentName, codex.NewClient())
 	}
-	if agentName == "local" {
-		return newStatusAgent("stage1", agentName, stage1.NewLocalAgent())
-	}
 	panic("unknown agent: " + agentName)
 }
 
@@ -131,18 +128,12 @@ func stage2Agent(agentName string) agent.Agent {
 	if agentName == "codex" {
 		return newStatusAgent("stage2", agentName, codex.NewClient())
 	}
-	if agentName == "local" {
-		return newStatusAgent("stage2", agentName, stage2.NewLocalAgent())
-	}
 	panic("unknown agent: " + agentName)
 }
 
 func stage3Agent(agentName string) agent.Agent {
 	if agentName == "codex" {
 		return newStatusAgent("stage3", agentName, codex.NewClient())
-	}
-	if agentName == "local" {
-		return newStatusAgent("stage3", agentName, stage3.NewLocalAgent())
 	}
 	panic("unknown agent: " + agentName)
 }

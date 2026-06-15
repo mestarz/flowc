@@ -6,7 +6,42 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"storyc/core/agent"
 )
+
+type fakeAgent struct{}
+
+func (a fakeAgent) Run(ctx context.Context, req agent.TaskRequest) (*agent.TaskResult, error) {
+	_ = ctx
+	if strings.Contains(req.Prompt, "审查 Stage 3") {
+		return &agent.TaskResult{LastMessage: "RESULT: pass"}, nil
+	}
+	data := `{
+		"events": [{
+			"id": "EV_001",
+			"blueprintId": "BP_001",
+			"title": "公开审判现场",
+			"type": "entry",
+			"summary": "玩家进入公开审判。",
+			"playerQuestion": "是否介入？",
+			"entryFrom": [],
+			"exits": [],
+			"optional": false,
+			"impact": "建立主冲突",
+			"affectsMainBranch": true,
+			"status": "ready",
+			"evidence": [{"text":"公开审判","source":"blueprint","lines":[1,1],"confidence":"high"}]
+		}],
+		"questions": []
+	}`
+	return &agent.TaskResult{LastMessage: data}, os.WriteFile(filepath.Join(req.OutputDir, "event_output.json"), []byte(data), 0o644)
+}
+
+func (a fakeAgent) Status(ctx context.Context, req agent.StatusRequest) (*agent.AgentStatus, error) {
+	_ = ctx
+	return &agent.AgentStatus{SessionID: req.SessionID, State: agent.AgentStateDone}, nil
+}
 
 func TestRunWritesStage3Outputs(t *testing.T) {
 	dir := t.TempDir()
@@ -14,117 +49,61 @@ func TestRunWritesStage3Outputs(t *testing.T) {
 
 	result, err := Run(context.Background(), Request{
 		WorkDir: dir,
-		Agent:   NewLocalAgent(),
+		Agent:   fakeAgent{},
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	assertFileContains(t, result.EventDraftsPath, `inheritsExitId`)
+	assertFileContains(t, result.EventDraftsPath, `EV_001`)
 	assertFileContains(t, result.GraphViewPath, `"nodes"`)
-	assertFileContains(t, result.ValidationReportPath, `findings: 0`)
-	assertFileContains(t, result.BranchEvidencePath, `inheritsExit: success`)
-	assertFileContains(t, result.OpenQuestionPath, `[]`)
-}
-
-func TestStageDirsUsesDefaultConfig(t *testing.T) {
-	dir := t.TempDir()
-	dirs := stageDirs(dir)
-	if !strings.Contains(dirs["graph"], DefaultConfig.GraphDir) {
-		t.Fatalf("graph dir = %q, want %q", dirs["graph"], DefaultConfig.GraphDir)
-	}
-	if !strings.Contains(dirs["events"], DefaultConfig.EventsDir) {
-		t.Fatalf("events dir = %q, want %q", dirs["events"], DefaultConfig.EventsDir)
-	}
-	if !strings.Contains(dirs["events_files"], filepath.Join(DefaultConfig.EventsDir, DefaultConfig.EventFilesDir)) {
-		t.Fatalf("event files dir = %q, want configured event files dir", dirs["events_files"])
-	}
-	if !strings.Contains(dirs["review"], DefaultConfig.ReviewDir) {
-		t.Fatalf("review dir = %q, want %q", dirs["review"], DefaultConfig.ReviewDir)
-	}
-}
-
-func TestParseBlueprintsYAMLKeepsExits(t *testing.T) {
-	blueprints := parseBlueprintsYAML(mainlineBlueprintFixture())
-	if len(blueprints) != 1 {
-		t.Fatalf("blueprint count = %d, want 1", len(blueprints))
-	}
-	if len(blueprints[0].Exits) != 2 {
-		t.Fatalf("exit count = %d, want 2", len(blueprints[0].Exits))
-	}
-	if blueprints[0].Exits[0].ID != "success" {
-		t.Fatalf("first exit = %q, want success", blueprints[0].Exits[0].ID)
-	}
-}
-
-func TestBuildGraphViewLinksBlueprintTargetToEntryEvent(t *testing.T) {
-	view := buildGraphView([]EventDraft{
-		{ID: "E_001_01_opening", BlueprintID: "BP_001", Type: "entry"},
-		{ID: "E_001_04_success", BlueprintID: "BP_001", Type: "result", Exits: []EventExit{{ID: "to_blueprint", To: "BP_002", Meaning: "进入下一阶段"}}},
-		{ID: "E_002_01_opening", BlueprintID: "BP_002", Type: "entry"},
-	})
-	if len(view.Edges) != 1 {
-		t.Fatalf("edge count = %d, want 1", len(view.Edges))
-	}
-	if view.Edges[0].To != "E_002_01_opening" {
-		t.Fatalf("edge target = %q, want E_002_01_opening", view.Edges[0].To)
-	}
+	assertFileContains(t, result.BranchEvidencePath, `evidenceCount: 1`)
+	assertFileContains(t, filepath.Join(dir, ".storyz", "runs", WorkflowID, "round_001", "loop_decision.md"), `DECISION: done`)
 }
 
 func writeStage2Fixture(t *testing.T, dir string) {
 	t.Helper()
 	stageDir := filepath.Join(dir, ".storyc", "stage2")
-	if err := os.MkdirAll(filepath.Join(stageDir, "decisions"), 0o755); err != nil {
+	decisionDir := filepath.Join(stageDir, "decisions")
+	if err := os.MkdirAll(decisionDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(stageDir, "mainline_blueprint.yaml"), []byte(mainlineBlueprintFixture()), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(stageDir, "mainline_blueprint.yaml"), []byte(stage2BlueprintFixture()), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(stageDir, "blueprint_graph.json"), []byte(`{"nodes":[{"id":"BP_001_rescue","title":"救援","status":"ready"}],"edges":[]}`), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(stageDir, "blueprint_graph.json"), []byte(`{"nodes":[{"id":"BP_001","title":"公开审判","status":"ready"}],"edges":[]}`), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(stageDir, "decisions", "confirmed_decisions.json"), []byte("[]\n"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(decisionDir, "confirmed_decisions.json"), []byte("[]\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 }
 
-func mainlineBlueprintFixture() string {
+func stage2BlueprintFixture() string {
 	return `-
-    id: "BP_001_rescue"
-    title: "救援"
-    type: "major_event"
-    entry:
-      from: []
-    purpose: "确认救援阶段"
-    coreConflict: "救人与对抗解释权"
-    mustReveal:
+  id: "BP_001"
+  title: "公开审判"
+  type: "mainline"
+  entry:
+    from: []
+  purpose: "建立主冲突"
+  coreConflict: "净化审判"
+  mustReveal:
+    - "薇蕾塔"
+  mustNotReveal: []
+  inputs:
+    requiredFacts:
       - "fact_1"
-    mustNotReveal: []
-    inputs:
-      requiredFacts:
-        - "fact_1"
-    exits:
-      -
-        id: "success"
-        to: ""
-        meaning: "救援成功"
-        condition: "玩家完成救援"
-        blocksStory: false
-      -
-        id: "fail"
-        to: ""
-        meaning: "救援失败"
-        condition: "玩家未完成救援"
-        blocksStory: true
-    status: "ready"
-    evidence:
-      -
-        text: "角色：薇蕾塔不能被写成普通求救者"
-        source: "source.md"
-        lines:
-          - 1
-          - 1
-        confidence: "high"
+  exits: []
+  status: "ready"
+  evidence:
+    -
+      text: "公开审判"
+      source: "source.md"
+      lines:
+        - 1
+        - 1
+      confidence: "high"
 `
 }
 

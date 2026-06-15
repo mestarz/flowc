@@ -121,7 +121,6 @@ func materialPackReadme(pack StoryMaterialPack) string {
 	builder.WriteString("本材料包由 Stage 1 自动整理生成，用于记录当前故事世界中已确认的角色、背景、历史、冲突、世界规则和待确认问题。\n\n")
 	builder.WriteString("## 生成范围\n\n")
 	builder.WriteString(fmt.Sprintf("- 输入材料数量：%d\n", pack.Metadata.SourceCount))
-	builder.WriteString(fmt.Sprintf("- 已处理 chunk 数量：%d\n", pack.Metadata.ChunkCount))
 	builder.WriteString(fmt.Sprintf("- 已确认角色数量：%d\n", len(pack.Characters)))
 	builder.WriteString(fmt.Sprintf("- 已确认阵营数量：%d\n", len(pack.Factions)))
 	builder.WriteString(fmt.Sprintf("- 已发现冲突数量：%d\n", len(pack.Conflicts)))
@@ -713,7 +712,6 @@ func validationReport(pack StoryMaterialPack) string {
 	var builder strings.Builder
 	builder.WriteString("# Stage 1 Validation Report\n\n")
 	builder.WriteString(fmt.Sprintf("- sources: %d\n", len(pack.Sources)))
-	builder.WriteString(fmt.Sprintf("- chunks: %d\n", pack.Metadata.ChunkCount))
 	builder.WriteString(fmt.Sprintf("- canonFacts: %d\n", len(pack.CanonFacts)))
 	builder.WriteString(fmt.Sprintf("- inferredFacts: %d\n", len(pack.InferredFacts)))
 	builder.WriteString(fmt.Sprintf("- legacyFacts: %d\n", len(pack.LegacyFacts)))

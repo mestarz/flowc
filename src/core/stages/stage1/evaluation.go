@@ -1,0 +1,31 @@
+package stage1
+
+import "storyc/core/loop"
+
+// MaterialPackEvaluation 定义 Stage 1 的审查规则。
+type MaterialPackEvaluation struct{}
+
+func (e MaterialPackEvaluation) Name() string {
+	return "Stage 1 Material Pack Evaluation"
+}
+
+func (e MaterialPackEvaluation) BuildPrompt(ctx loop.EvaluationContext) string {
+	return `请审查 Stage 1 Story Material Pack 是否满足目标。
+
+检查重点：
+- story_material_pack.json 是否已写入输出目录。
+- 角色、事实、规则、冲突和问题是否可追溯到 evidence。
+- 是否存在无证据推断、内部冲突或把旧材料覆盖 canon 的问题。
+- 是否错误生成了蓝图、事件或代码。
+
+请用 Markdown 输出审查结论，并在末尾给出机器可读结果：
+RESULT: pass 或 RESULT: needs_revision 或 RESULT: ask_user 或 RESULT: failed
+`
+}
+
+func (e MaterialPackEvaluation) Metrics() []loop.ValidationMetric {
+	return []loop.ValidationMetric{
+		{Name: "证据链", Description: "关键材料均保留来源证据"},
+		{Name: "边界", Description: "只产出 Stage 1 材料包"},
+	}
+}

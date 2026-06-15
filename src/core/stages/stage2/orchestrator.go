@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"storyc/core/agent"
+	"storyc/core/loop"
 )
 
 var errMissingAgent = errors.New("stage2 agent is required")
@@ -44,16 +44,38 @@ func Run(ctx context.Context, req Request) (*Result, error) {
 	}
 	pack.ConfirmedDecisions = decisions
 
-	blueprintOutput, err := runBlueprintAgent(ctx, req, pack, dirs["blueprints"])
-	if err != nil {
-		return nil, err
-	}
-	graph := buildGraph(blueprintOutput.Blueprints)
-	review, err := runReviewAgent(ctx, req, pack, blueprintOutput.Blueprints, graph, dirs["base"])
+	engine := loop.Engine{Agent: req.Agent, Model: req.Model}
+	_, err = engine.Run(ctx, loop.RunRequest{
+		Goal:       BlueprintGoal{Goal: req.Goal, Pack: pack},
+		Evaluation: BlueprintEvaluation{},
+		WorkflowID: WorkflowID,
+		Context: loop.GoalContext{
+			ProjectDir: workDir,
+			WorkDir:    workDir,
+			OutputDir:  dirs["blueprints"],
+			Artifact: loop.ArtifactSpec{
+				Path:   filepath.Join(dirs["blueprints"], "blueprint_output.json"),
+				Format: "json",
+				Name:   "Narrative Blueprint",
+			},
+		},
+	})
 	if err != nil {
 		return nil, err
 	}
 
+	blueprintOutput, err := readBlueprintOutputDir(dirs["blueprints"])
+	if err != nil {
+		return nil, err
+	}
+	graph := buildGraph(blueprintOutput.Blueprints)
+	review := &BlueprintReview{}
+
+	for _, blueprint := range blueprintOutput.Blueprints {
+		if err := writeYAML(filepath.Join(dirs["blueprints"], safeBlueprintFileName(blueprint)+".yaml"), blueprint); err != nil {
+			return nil, err
+		}
+	}
 	if err := writeFinalOutputs(dirs, pack, blueprintOutput, graph, review); err != nil {
 		return nil, err
 	}
@@ -70,13 +92,12 @@ func Run(ctx context.Context, req Request) (*Result, error) {
 }
 
 func stageDirs(workDir string) map[string]string {
-	config := DefaultConfig
 	base := filepath.Join(workDir, ".storyc", "stage2")
 	return map[string]string{
 		"base":       base,
-		"blueprints": filepath.Join(base, config.BlueprintsDir),
-		"questions":  filepath.Join(base, config.QuestionsDir),
-		"decisions":  filepath.Join(base, config.DecisionsDir),
+		"blueprints": filepath.Join(base, "blueprints"),
+		"questions":  filepath.Join(base, "questions"),
+		"decisions":  filepath.Join(base, "decisions"),
 	}
 }
 
@@ -108,47 +129,6 @@ func readStage1Decisions(workDir string) ([]Decision, error) {
 	return decisions, json.Unmarshal(data, &decisions)
 }
 
-func runBlueprintAgent(ctx context.Context, req Request, pack StoryMaterialPack, outputDir string) (*BlueprintOutput, error) {
-	result, err := req.Agent.Run(ctx, agent.TaskRequest{
-		Prompt:    blueprintPrompt(req.Goal, pack, outputDir),
-		WorkDir:   req.WorkDir,
-		Model:     req.Model,
-		OutputDir: outputDir,
-	})
-	if err != nil {
-		return nil, err
-	}
-	_ = result
-	output, err := readBlueprintOutputDir(outputDir)
-	if err != nil {
-		return nil, err
-	}
-	for _, blueprint := range output.Blueprints {
-		if err := writeYAML(filepath.Join(outputDir, safeBlueprintFileName(blueprint)+".yaml"), blueprint); err != nil {
-			return nil, err
-		}
-	}
-	return output, nil
-}
-
-func runReviewAgent(ctx context.Context, req Request, pack StoryMaterialPack, blueprints []Blueprint, graph BlueprintGraph, outputDir string) (*BlueprintReview, error) {
-	agentOutputDir := filepath.Join(outputDir, "review_agent")
-	if err := os.MkdirAll(agentOutputDir, 0o755); err != nil {
-		return nil, err
-	}
-	result, err := req.Agent.Run(ctx, agent.TaskRequest{
-		Prompt:    reviewPrompt(pack, blueprints, graph, agentOutputDir),
-		WorkDir:   req.WorkDir,
-		Model:     req.Model,
-		OutputDir: agentOutputDir,
-	})
-	if err != nil {
-		return nil, err
-	}
-	_ = result
-	return readBlueprintReviewDir(agentOutputDir)
-}
-
 func readBlueprintOutputDir(dir string) (*BlueprintOutput, error) {
 	var output BlueprintOutput
 	err := readJSONFiles(dir, func(data []byte) error {
@@ -161,20 +141,6 @@ func readBlueprintOutputDir(dir string) (*BlueprintOutput, error) {
 		return nil
 	})
 	return &output, err
-}
-
-func readBlueprintReviewDir(dir string) (*BlueprintReview, error) {
-	var review BlueprintReview
-	err := readJSONFiles(dir, func(data []byte) error {
-		var part BlueprintReview
-		if err := json.Unmarshal(data, &part); err != nil {
-			return err
-		}
-		review.Findings = append(review.Findings, part.Findings...)
-		review.Questions = append(review.Questions, part.Questions...)
-		return nil
-	})
-	return &review, err
 }
 
 func buildGraph(blueprints []Blueprint) BlueprintGraph {

@@ -306,6 +306,43 @@ Loop Engine 只负责将运行过程记录到 `.storyz/runs/`，不负责决定�
 
 `runs/` 用于调试、审查、回放和问题定位，能够完整追踪每一轮 Goal、Draft、Evaluation 和 Loop Decision 的变化过程。
 
+当前实现边界：
+
+```text
+Engine.Run(ctx, RunRequest)
+```
+
+由调用方提供：
+
+```text
+Goal
+Evaluation
+WorkflowID
+GoalContext
+Agent
+EvaluationAgent（可选）
+DecisionAgent（可选）
+```
+
+执行 Agent 负责写入正式产物目录；Engine 负责写入每轮过程文件：
+
+```text
+goal.md
+draft.md
+evaluation.md
+loop_decision.md
+agent_raw_output.txt
+```
+
+如果未提供 `DecisionAgent`，Engine 使用 `RESULT` 标记进行最小规则决策：
+
+```text
+RESULT: pass            -> done
+RESULT: needs_revision  -> revise
+RESULT: ask_user        -> ask_user
+RESULT: failed          -> failed
+```
+
 ---
 
 ## 6. 信息传递原则

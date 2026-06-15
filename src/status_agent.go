@@ -63,20 +63,14 @@ func (a *statusAgent) print(format string, args ...any) {
 
 func agentTaskName(prompt string) string {
 	switch {
-	case strings.Contains(prompt, "核心分支拆分 Agent"):
-		return "event-split"
-	case strings.Contains(prompt, "推理链条验证 Agent"):
-		return "reasoning-review"
-	case strings.Contains(prompt, "Narrative Blueprint Agent"):
+	case strings.Contains(prompt, "请审查 Stage"):
+		return "evaluation"
+	case strings.Contains(prompt, "Stage 1 材料整理 Agent"):
+		return "material-pack"
+	case strings.Contains(prompt, "Stage 2 蓝图生成 Agent"):
 		return "blueprint"
-	case strings.Contains(prompt, "审查 Agent"):
-		return "review"
-	case strings.Contains(prompt, "冲突解决 Agent"):
-		return "conflict"
-	case strings.Contains(prompt, "拆分 Agent"):
-		return "split"
-	case strings.Contains(prompt, "验证 Agent"):
-		return "event-review"
+	case strings.Contains(prompt, "Stage 3 事件图生成 Agent"):
+		return "event-graph"
 	default:
 		return "agent-task"
 	}
