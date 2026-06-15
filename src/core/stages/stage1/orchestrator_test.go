@@ -7,6 +7,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"storyc/core/agent"
 )
@@ -102,6 +103,28 @@ func TestRunWritesStage1Outputs(t *testing.T) {
 	assertFileContains(t, filepath.Join(dir, ".storyc", "stage1", "material_pack", "证据链", "source_map.md"), `证据链索引`)
 }
 
+func TestRunSplitAgentsSerializesAgentWrites(t *testing.T) {
+	dir := t.TempDir()
+	outputDir := filepath.Join(dir, "split")
+	agent := &concurrencyCheckAgent{}
+	chunks := []Chunk{
+		{ID: "chunk_0001", Text: "角色：A"},
+		{ID: "chunk_0002", Text: "角色：B"},
+		{ID: "chunk_0003", Text: "角色：C"},
+	}
+
+	if _, err := runSplitAgents(context.Background(), Request{
+		WorkDir: dir,
+		Agent:   agent,
+	}, chunks, outputDir); err != nil {
+		t.Fatal(err)
+	}
+
+	if agent.maxActive != 1 {
+		t.Fatalf("max active agent runs = %d, want 1", agent.maxActive)
+	}
+}
+
 func TestSplitSourcesPacksSmallFiles(t *testing.T) {
 	dir := t.TempDir()
 	firstPath := filepath.Join(dir, "a.md")
@@ -136,6 +159,51 @@ func TestSplitSourcesPacksSmallFiles(t *testing.T) {
 	if sources[0].Chunks[0] != chunks[0].ID || sources[1].Chunks[0] != chunks[0].ID {
 		t.Fatalf("source chunks do not point to packed chunk: %#v", sources)
 	}
+}
+
+type concurrencyCheckAgent struct {
+	mu        sync.Mutex
+	active    int
+	maxActive int
+}
+
+func (a *concurrencyCheckAgent) Run(ctx context.Context, req agent.TaskRequest) (*agent.TaskResult, error) {
+	_ = ctx
+	a.mu.Lock()
+	a.active++
+	if a.active > a.maxActive {
+		a.maxActive = a.active
+	}
+	a.mu.Unlock()
+
+	time.Sleep(20 * time.Millisecond)
+
+	data := `{
+		"chunkId": "",
+		"characters": [],
+		"factions": [],
+		"locations": [],
+		"worldRules": [],
+		"themes": [],
+		"characterGoals": [],
+		"taboos": [],
+		"candidateFacts": [],
+		"inferredFacts": [],
+		"legacyFacts": [],
+		"questionClues": []
+	}`
+	err := os.WriteFile(filepath.Join(req.OutputDir, "split.json"), []byte(data), 0o644)
+
+	a.mu.Lock()
+	a.active--
+	a.mu.Unlock()
+
+	return &agent.TaskResult{LastMessage: data}, err
+}
+
+func (a *concurrencyCheckAgent) Status(ctx context.Context, req agent.StatusRequest) (*agent.AgentStatus, error) {
+	_ = ctx
+	return &agent.AgentStatus{SessionID: req.SessionID, State: agent.AgentStateDone}, nil
 }
 
 func TestSplitSourcesExpandsDirectoryInputs(t *testing.T) {

@@ -10,7 +10,6 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
-	"sync"
 	"time"
 
 	"storyc/core/agent"
@@ -351,48 +350,30 @@ func approximateTokens(text string) int {
 
 func runSplitAgents(ctx context.Context, req Request, chunks []Chunk, outputDir string) ([]SplitOutput, error) {
 	splits := make([]SplitOutput, len(chunks))
-	errs := make(chan error, len(chunks))
-	var wg sync.WaitGroup
 
 	for index, chunk := range chunks {
-		wg.Add(1)
-		go func(index int, chunk Chunk) {
-			defer wg.Done()
-			chunkOutputDir := filepath.Join(outputDir, chunk.ID)
-			if err := os.MkdirAll(chunkOutputDir, 0o755); err != nil {
-				errs <- err
-				return
-			}
-			result, err := req.Agent.Run(ctx, agent.TaskRequest{
-				Prompt:    splitPrompt(chunk, chunkOutputDir),
-				WorkDir:   req.WorkDir,
-				Model:     req.Model,
-				OutputDir: chunkOutputDir,
-			})
-			if err != nil {
-				errs <- err
-				return
-			}
-			_ = result
-			output, err := readSplitOutputDir(chunkOutputDir)
-			if err != nil {
-				errs <- err
-				return
-			}
-			if output.ChunkID == "" {
-				output.ChunkID = chunk.ID
-			}
-			splits[index] = output
-			errs <- nil
-		}(index, chunk)
-	}
-
-	wg.Wait()
-	close(errs)
-	for err := range errs {
+		chunkOutputDir := filepath.Join(outputDir, chunk.ID)
+		if err := os.MkdirAll(chunkOutputDir, 0o755); err != nil {
+			return nil, err
+		}
+		result, err := req.Agent.Run(ctx, agent.TaskRequest{
+			Prompt:    splitPrompt(chunk, chunkOutputDir),
+			WorkDir:   req.WorkDir,
+			Model:     req.Model,
+			OutputDir: chunkOutputDir,
+		})
 		if err != nil {
 			return nil, err
 		}
+		_ = result
+		output, err := readSplitOutputDir(chunkOutputDir)
+		if err != nil {
+			return nil, err
+		}
+		if output.ChunkID == "" {
+			output.ChunkID = chunk.ID
+		}
+		splits[index] = output
 	}
 	return splits, nil
 }

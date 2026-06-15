@@ -87,7 +87,7 @@ SkipDirs            # 目录输入时跳过的目录名，默认 .storyc
 
 ---
 
-## 并行处理设计
+## Chunk 切分与执行策略
 
 由于第一阶段输入可能很多，Orchestrator 先将原始输入切分为多个 chunk。
 
@@ -100,7 +100,7 @@ token 使用近似估算：非 ASCII 字符按 1 token，ASCII 按约 4 字符 1
 单个文件超过常规上限时不拆分，整体进入一个 chunk
 单个文件超过 64000 token 时，才按行切分为多个 chunk
 chunk 使用 parts 保留每个原始片段的 source path、原始起止行号、chunk.text 内起止行号、hash、token 估计和行数
-chunk 可并行处理
+chunk 之间彼此独立；现阶段所有会写入输出目录的 Agent 调用串行执行，一次只运行一个 Agent，后续再优化并发
 ```
 
 示例：
@@ -110,7 +110,7 @@ chunk 可并行处理
 .storyc/stage1/chunks/chunk_0002.json
 ```
 
-每个 chunk 独立进入拆分 Agent；拆分 Agent 将结果写入 `.storyc/stage1/split/<chunk>/` 目录，最后由 Orchestrator 从该目录读取所有 JSON 并合并结果。
+每个 chunk 按顺序进入拆分 Agent；拆分 Agent 将结果写入 `.storyc/stage1/split/<chunk>/` 目录，最后由 Orchestrator 从该目录读取所有 JSON 并合并结果。
 
 ---
 

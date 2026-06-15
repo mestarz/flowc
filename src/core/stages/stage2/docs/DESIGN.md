@@ -39,6 +39,8 @@ CLI 会将 Agent 任务状态输出到 stderr，例如 blueprint/reasoning-revie
 
 Agent 的职责是执行任务并写入 Orchestrator 指定的输出目录。Orchestrator 只约束目录和 JSON 格式，不指定文件名或文件数量；Agent 可按任务需要拆成多个文件。Orchestrator 不把 Agent 最后一条回复当作业务数据，只从输出目录读取 Agent 写入的蓝图和审查中间产物，再生成派生图、报告和问题队列。
 
+现阶段所有会写入输出目录的 Agent 调用串行执行，一次只运行一个 Agent，后续再优化并发。
+
 ---
 
 ## 配置
