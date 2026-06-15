@@ -58,7 +58,9 @@ artifact         .storyc/custom_loop/custom_result.md
 storyc 标题
 执行时间
 运行模式
-Codex 任务开始、当前处理摘要、工具调用、工具输出摘要、回复、完成和失败状态
+EXEC/CHECK/LOOP 三类 Agent 调用区块
+PROC/TOOL/OUT/DONE 等事件标签
+当前处理摘要、工具调用、工具输出摘要、回复、完成和失败状态
 ask_user 问题与输入提示
 ```
 
@@ -71,3 +73,17 @@ Codex Agent 会在每次非工具回复开头输出：
 ```
 
 界面只截取该 summary 作为当前处理内容。工具调用则从 Codex JSONL 的 `item.type=command_execution` 事件中读取命令、退出码和输出摘要。
+
+界面使用 ANSI 颜色和短标签保持清晰，不使用 emoji：
+
+```text
+[EXEC] 目标生成 Agent
+[CHECK] 验证 Agent
+[LOOP] 循环决策 Agent
+  [PROC] 当前处理摘要
+  [TOOL] 当前工具调用
+  [OUT] 工具输出摘要
+  [DONE] 本轮结束
+```
+
+`TOOL` 和 `OUT` 内容较长时自动改为多行块，后续行使用统一缩进，避免长命令撑开终端宽度。

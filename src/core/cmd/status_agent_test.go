@@ -43,8 +43,11 @@ func TestStatusAgentPrintsStartAndDone(t *testing.T) {
 	}
 	text := output.String()
 	for _, want := range []string{
-		"[start] [stage1] material-pack #1 (agent=codex)",
-		"[done] [stage1] material-pack #1",
+		"[EXEC]",
+		"stage1",
+		"material-pack",
+		"#1 agent=codex",
+		"[DONE]",
 		"session=session-1",
 	} {
 		if !strings.Contains(text, want) {
@@ -67,8 +70,41 @@ func TestStatusAgentPrintsFailure(t *testing.T) {
 		t.Fatal("expected error")
 	}
 	text := output.String()
-	if !strings.Contains(text, "[fail] [stage2] evaluation #1") {
-		t.Fatalf("output does not contain failure status\n%s", text)
+	for _, want := range []string{"[CHECK]", "stage2", "evaluation", "[FAIL]", "boom"} {
+		if !strings.Contains(text, want) {
+			t.Fatalf("output does not contain %q\n%s", want, text)
+		}
+	}
+}
+
+func TestAgentTaskPhase(t *testing.T) {
+	cases := map[string]string{
+		"material-pack":     "EXEC",
+		"custom-goal":       "EXEC",
+		"evaluation":        "CHECK",
+		"custom-evaluation": "CHECK",
+		"loop-decision":     "LOOP",
+	}
+	for taskName, want := range cases {
+		if got := agentTaskPhase(taskName); got != want {
+			t.Fatalf("phase = %q, want %q", got, want)
+		}
+	}
+}
+
+func TestAgentTaskNameDetectsLoopDecision(t *testing.T) {
+	if got := agentTaskName("请基于 Goal、审查结果和历史轮次决定下一步循环动作。"); got != "loop-decision" {
+		t.Fatalf("task name = %q, want loop-decision", got)
+	}
+}
+
+func TestAgentTaskNameDetectsCustomEvaluationBeforeEmbeddedGoal(t *testing.T) {
+	prompt := `请按以下开发者自定义验证目标审查本轮结果。
+
+待审查目标：
+请完成以下开发者自定义目标。`
+	if got := agentTaskName(prompt); got != "custom-evaluation" {
+		t.Fatalf("task name = %q, want custom-evaluation", got)
 	}
 }
 

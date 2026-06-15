@@ -29,10 +29,13 @@ func TestEventWriterPrintsReadableProgress(t *testing.T) {
 
 	text := output.String()
 	for _, want := range []string{
-		"分析: 正在分析目录",
-		"调用: /usr/bin/bash -lc pwd",
-		"调用完成: exit=0 输出: /tmp",
-		"处理: 正在总结当前目录",
+		"[PROC]",
+		"正在分析目录",
+		"[TOOL]",
+		"/usr/bin/bash -lc pwd",
+		"[OUT]",
+		"exit=0 /tmp",
+		"正在总结当前目录",
 	} {
 		if !strings.Contains(text, want) {
 			t.Fatalf("output does not contain %q\n%s", want, text)
@@ -47,4 +50,25 @@ func TestWithProgressSummaryInstruction(t *testing.T) {
 			t.Fatalf("prompt does not contain %q\n%s", want, prompt)
 		}
 	}
+}
+
+func TestEventWriterWrapsLongToolLine(t *testing.T) {
+	var output bytes.Buffer
+	writer := newEventWriter(&output)
+	longCommand := "/usr/bin/bash -lc find /tmp/storyc_tmp/story -maxdepth 5 -type f -name '*.md' -print | sort | head -100"
+
+	_, err := writer.Write([]byte(`{"type":"item.started","item":{"type":"command_execution","command":` + jsonString(longCommand) + `,"status":"in_progress"}}` + "\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	text := output.String()
+	if !strings.Contains(text, "[TOOL]") || !strings.Contains(text, "\n        /usr/bin/bash") {
+		t.Fatalf("tool line was not wrapped with detail indent:\n%s", text)
+	}
+}
+
+func jsonString(text string) string {
+	replacer := strings.NewReplacer(`\`, `\\`, `"`, `\"`)
+	return `"` + replacer.Replace(text) + `"`
 }
