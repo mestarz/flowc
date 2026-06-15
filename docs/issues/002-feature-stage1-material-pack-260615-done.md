@@ -26,7 +26,7 @@ Stage 1 需要将原始故事材料整理为 Story Material Pack，并保留证�
 
 ## 修改文件清单
 
-- `src/core/stages/stage1/DESIGN.md`
+- `src/core/agent/stages/stage1/docs/DESIGN.md`
 - `src/core/stages/stage1/types.go`
 - `src/core/stages/stage1/orchestrator.go`
 - `src/core/stages/stage1/prompts.go`

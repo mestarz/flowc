@@ -26,7 +26,7 @@ Stage 2 需要把 Stage 1 SMP 转换为 Narrative Blueprint，作为 Stage 3 拆
 
 ## 修改文件清单
 
-- `src/core/stages/stage2/DESIGN.md`
+- `src/core/agent/stages/stage2/docs/DESIGN.md`
 - `src/core/stages/stage2/types.go`
 - `src/core/stages/stage2/orchestrator.go`
 - `src/core/stages/stage2/prompts.go`

@@ -8,6 +8,12 @@ Stage 1 负责将大量原始输入整理成结构化的 **Story Material Pack /
 
 ---
 
+## 相关文档
+
+Stage 1 的最终 Markdown 材料包格式由同目录下的 `OUT_DEFINE.md` 规范。`DESIGN.md` 描述阶段流程、编排边界和产物职责；`OUT_DEFINE.md` 描述面向开发者和 Stage 2 的具体文件结构。
+
+---
+
 ## 输入
 
 Stage 1 支持输入文件或目录。

@@ -31,7 +31,7 @@
 - `src/core/stages/stage1/normalize_test.go`
 - `src/core/stages/stage1/orchestrator.go`
 - `src/core/stages/stage1/prompts.go`
-- `src/core/stages/stage1/DESIGN.md`
+- `src/core/agent/stages/stage1/docs/DESIGN.md`
 
 ## 验证结果
 

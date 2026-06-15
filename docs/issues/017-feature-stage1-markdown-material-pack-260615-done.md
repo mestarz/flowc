@@ -28,8 +28,8 @@ Stage 1 需要按照 `OUT_DEFINE.md` 输出以 Markdown 为主的 Story Material
 
 ## 修改文件清单
 
-- `src/core/stages/stage1/OUT_DEFINE.md`
-- `src/core/stages/stage1/DESIGN.md`
+- `src/core/agent/stages/stage1/docs/OUT_DEFINE.md`
+- `src/core/agent/stages/stage1/docs/DESIGN.md`
 - `src/core/stages/stage1/types.go`
 - `src/core/stages/stage1/orchestrator.go`
 - `src/core/stages/stage1/write.go`

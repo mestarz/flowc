@@ -29,7 +29,7 @@ Stage 3 需要将 Stage 2 蓝图拆分为可浏览剧情图和事件节点草稿
 ## 修改文件清单
 
 - `src/main.go`
-- `src/core/stages/stage3/DESIGN.md`
+- `src/core/agent/stages/stage3/docs/DESIGN.md`
 - `src/core/stages/stage3/types.go`
 - `src/core/stages/stage3/orchestrator.go`
 - `src/core/stages/stage3/prompts.go`

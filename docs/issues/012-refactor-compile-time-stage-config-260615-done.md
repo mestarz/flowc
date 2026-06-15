@@ -32,17 +32,17 @@
 - `src/core/stages/stage1/types.go`
 - `src/core/stages/stage1/orchestrator.go`
 - `src/core/stages/stage1/orchestrator_test.go`
-- `src/core/stages/stage1/DESIGN.md`
+- `src/core/agent/stages/stage1/docs/DESIGN.md`
 - `src/core/stages/stage2/config.go`
 - `src/core/stages/stage2/types.go`
 - `src/core/stages/stage2/orchestrator.go`
 - `src/core/stages/stage2/orchestrator_test.go`
-- `src/core/stages/stage2/DESIGN.md`
+- `src/core/agent/stages/stage2/docs/DESIGN.md`
 - `src/core/stages/stage3/config.go`
 - `src/core/stages/stage3/types.go`
 - `src/core/stages/stage3/orchestrator.go`
 - `src/core/stages/stage3/orchestrator_test.go`
-- `src/core/stages/stage3/DESIGN.md`
+- `src/core/agent/stages/stage3/docs/DESIGN.md`
 - `docs/issues/010-feature-stage-independent-config-260615-done.md`
 
 ## 验证结果
