@@ -497,6 +497,8 @@ func buildMaterialPack(workDir string, sources []SourceInfo, splits []SplitOutpu
 		pack.Locations = append(pack.Locations, split.Locations...)
 		pack.WorldRules = append(pack.WorldRules, split.WorldRules...)
 		pack.Themes = append(pack.Themes, split.Themes...)
+		pack.CharacterGoals = append(pack.CharacterGoals, split.CharacterGoals...)
+		pack.Taboos = append(pack.Taboos, split.Taboos...)
 		pack.CanonFacts = append(pack.CanonFacts, split.CandidateFacts...)
 		pack.InferredFacts = append(pack.InferredFacts, split.InferredFacts...)
 		pack.LegacyFacts = append(pack.LegacyFacts, split.LegacyFacts...)

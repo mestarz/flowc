@@ -221,11 +221,27 @@ canon 文档优先于 legacy
 Stage 1 最终生成：
 
 ```text
+.storyc/stage1/material_pack/README.md
+.storyc/stage1/material_pack/manifest.json
+.storyc/stage1/material_pack/角色定义/
+.storyc/stage1/material_pack/故事背景/
+.storyc/stage1/material_pack/历史事件/
+.storyc/stage1/material_pack/剧情发展/
+.storyc/stage1/material_pack/阵营与势力/
+.storyc/stage1/material_pack/地点与场景/
+.storyc/stage1/material_pack/世界规则/
+.storyc/stage1/material_pack/关系网络/
+.storyc/stage1/material_pack/主题与风格/
+.storyc/stage1/material_pack/冲突与疑问/
+.storyc/stage1/material_pack/证据链/source_map.md
+.storyc/stage1/material_pack/证据链/evidence_index.json
 .storyc/stage1/material_pack/story_material_pack.yaml
 .storyc/stage1/material_pack/source_map.json
 .storyc/stage1/material_pack/conflict_report.md
 .storyc/stage1/material_pack/validation_report.md
 ```
+
+Markdown 文档是开发者审查和 Stage 2 阅读的主材料包；`story_material_pack.yaml`、`source_map.json` 和 `证据链/evidence_index.json` 保留为机器可读索引。
 
 SMP 包含：
 
@@ -237,6 +253,8 @@ factions
 locations
 worldRules
 themes
+characterGoals
+taboos
 canonFacts
 inferredFacts
 legacyFacts

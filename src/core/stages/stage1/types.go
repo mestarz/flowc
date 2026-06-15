@@ -161,6 +161,8 @@ type StoryMaterialPack struct {
 	Locations          []MaterialItem `json:"locations"`
 	WorldRules         []MaterialItem `json:"worldRules"`
 	Themes             []MaterialItem `json:"themes"`
+	CharacterGoals     []MaterialItem `json:"characterGoals"`
+	Taboos             []MaterialItem `json:"taboos"`
 	CanonFacts         []MaterialFact `json:"canonFacts"`
 	InferredFacts      []MaterialFact `json:"inferredFacts"`
 	LegacyFacts        []MaterialFact `json:"legacyFacts"`

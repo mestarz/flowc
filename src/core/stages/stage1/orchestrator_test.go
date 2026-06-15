@@ -96,6 +96,10 @@ func TestRunWritesStage1Outputs(t *testing.T) {
 	assertFileContains(t, result.SourceMapPath, `chunk_0001`)
 	assertFileContains(t, result.OpenQuestionPath, `[]`)
 	assertFileContains(t, filepath.Join(dir, ".storyc", "stage1", "decisions", "decision_log.md"), `保留 canon 材料`)
+	assertFileContains(t, filepath.Join(dir, ".storyc", "stage1", "material_pack", "README.md"), `# Story Material Pack`)
+	assertFileContains(t, filepath.Join(dir, ".storyc", "stage1", "material_pack", "manifest.json"), `"stage2EntryFiles"`)
+	assertFileContains(t, filepath.Join(dir, ".storyc", "stage1", "material_pack", "角色定义", "index.md"), `薇蕾塔`)
+	assertFileContains(t, filepath.Join(dir, ".storyc", "stage1", "material_pack", "证据链", "source_map.md"), `证据链索引`)
 }
 
 func TestSplitSourcesPacksSmallFiles(t *testing.T) {
