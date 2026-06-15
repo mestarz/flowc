@@ -34,7 +34,7 @@ Stage 1 旧逻辑按单文件固定 500 行切分，容易把小文件拆成过�
 - `src/core/stages/stage1/local_agents.go`
 - `src/core/stages/stage1/prompts.go`
 - `src/core/stages/stage1/orchestrator_test.go`
-- `src/core/agent/stages/stage1/docs/DESIGN.md`
+- `src/core/stages/stage1/docs/DESIGN.md`
 
 ## 验证结果
 

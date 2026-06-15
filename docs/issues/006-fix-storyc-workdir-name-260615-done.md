@@ -28,13 +28,13 @@ Stage 设计文档、实现和测试中将项目工作目录误写为旧目录�
 - `rules/*.md`
 - `docs/issues/001-chore-project-ignore-rules-260615-done.md`
 - `docs/issues/002-feature-stage1-material-pack-260615-done.md`
-- `src/core/agent/stages/stage1/docs/DESIGN.md`
+- `src/core/stages/stage1/docs/DESIGN.md`
 - `src/core/stages/stage1/orchestrator.go`
 - `src/core/stages/stage1/orchestrator_test.go`
-- `src/core/agent/stages/stage2/docs/DESIGN.md`
+- `src/core/stages/stage2/docs/DESIGN.md`
 - `src/core/stages/stage2/orchestrator.go`
 - `src/core/stages/stage2/orchestrator_test.go`
-- `src/core/agent/stages/stage3/docs/DESIGN.md`
+- `src/core/stages/stage3/docs/DESIGN.md`
 - `src/core/stages/stage3/orchestrator.go`
 - `src/core/stages/stage3/orchestrator_test.go`
 

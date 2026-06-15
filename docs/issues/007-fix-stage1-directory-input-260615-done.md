@@ -26,7 +26,7 @@
 
 ## 修改文件清单
 
-- `src/core/agent/stages/stage1/docs/DESIGN.md`
+- `src/core/stages/stage1/docs/DESIGN.md`
 - `src/core/stages/stage1/orchestrator.go`
 - `src/core/stages/stage1/orchestrator_test.go`
 

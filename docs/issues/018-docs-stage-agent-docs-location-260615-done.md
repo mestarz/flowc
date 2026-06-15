@@ -9,11 +9,11 @@
 
 ## 背景
 
-Stage 相关设计文档原本放在源码实现目录下，和 Agent 编排文档边界不够清晰。开发者要求统一迁移到 `core/agent/stages/stageX/docs` 目录。
+Stage 相关设计文档原本放在源码实现目录下，开发者要求统一迁移到各 Stage 自己的 `docs` 子目录。
 
 ## 目标
 
-- 将每个 Stage 的文档迁移到 `src/core/agent/stages/stageX/docs/`。
+- 将每个 Stage 的文档迁移到 `src/core/stages/stageX/docs/`。
 - 保持仓库内文档路径引用一致。
 - 检查 Stage 1 `DESIGN.md` 是否需要补充说明。
 
@@ -26,10 +26,10 @@ Stage 相关设计文档原本放在源码实现目录下，和 Agent 编排文�
 
 ## 修改文件清单
 
-- `src/core/agent/stages/stage1/docs/DESIGN.md`
-- `src/core/agent/stages/stage1/docs/OUT_DEFINE.md`
-- `src/core/agent/stages/stage2/docs/DESIGN.md`
-- `src/core/agent/stages/stage3/docs/DESIGN.md`
+- `src/core/stages/stage1/docs/DESIGN.md`
+- `src/core/stages/stage1/docs/OUT_DEFINE.md`
+- `src/core/stages/stage2/docs/DESIGN.md`
+- `src/core/stages/stage3/docs/DESIGN.md`
 - `docs/issues/*.md`
 
 ## 验证结果
