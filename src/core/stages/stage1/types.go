@@ -2,16 +2,13 @@ package stage1
 
 import "storyc/core/agent"
 
-const (
-	MaxChunkLines = 500
-)
-
 // Request 描述一次 Stage 1 材料包生成任务。
 type Request struct {
 	WorkDir string
 	Sources []string
 	Agent   agent.Agent
 	Model   string
+	Config  Config
 }
 
 // Result 返回 Stage 1 的主要产物路径。

@@ -28,6 +28,31 @@ func TestRunWritesStage2Outputs(t *testing.T) {
 	assertFileContains(t, result.OpenQuestionPath, `[]`)
 }
 
+func TestRunUsesStage2Config(t *testing.T) {
+	dir := t.TempDir()
+	writeStage1Fixture(t, dir)
+
+	result, err := Run(context.Background(), Request{
+		WorkDir: dir,
+		Goal:    "完成救援主线",
+		Agent:   NewLocalAgent(),
+		Config: Config{
+			BlueprintsDir: "custom_blueprints",
+			QuestionsDir:  "custom_questions",
+			DecisionsDir:  "custom_decisions",
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	assertFileContains(t, filepath.Join(dir, ".storyc", "stage2", "custom_blueprints", "001_角色.yaml"), `BP_001_角色`)
+	assertFileContains(t, result.OpenQuestionPath, `[]`)
+	if !strings.Contains(result.OpenQuestionPath, "custom_questions") {
+		t.Fatalf("open question path = %q, want custom_questions", result.OpenQuestionPath)
+	}
+}
+
 func TestParseMaterialPackYAMLKeepsEvidence(t *testing.T) {
 	pack := parseMaterialPackYAML(stage1MaterialPackFixture())
 	if len(pack.CanonFacts) != 1 {

@@ -37,6 +37,26 @@ storyc --agent codex stage2 主线目标
 
 ---
 
+## 配置
+
+Stage 2 的可配置参数定义在：
+
+```text
+src/core/stages/stage2/config.go
+```
+
+当前配置项：
+
+```text
+BlueprintsDir  # 蓝图文件目录，默认 blueprints
+QuestionsDir   # 问题队列目录，默认 questions
+DecisionsDir   # 决策日志目录，默认 decisions
+```
+
+未传入配置时使用 `DefaultConfig()`。
+
+---
+
 ## 输出
 
 ```text

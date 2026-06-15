@@ -109,7 +109,7 @@ func TestSplitSourcesCreatesFiveHundredLineChunks(t *testing.T) {
 	if err := os.MkdirAll(chunkDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	chunks, sources, err := splitSources([]string{sourcePath}, chunkDir)
+	chunks, sources, err := splitSources([]string{sourcePath}, chunkDir, Config{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -151,7 +151,7 @@ func TestSplitSourcesExpandsDirectoryInputs(t *testing.T) {
 	if err := os.MkdirAll(chunkDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	chunks, sources, err := splitSources([]string{sourceDir}, chunkDir)
+	chunks, sources, err := splitSources([]string{sourceDir}, chunkDir, Config{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -163,6 +163,29 @@ func TestSplitSourcesExpandsDirectoryInputs(t *testing.T) {
 	}
 	if strings.Contains(chunks[0].Source, ".storyc") || strings.Contains(chunks[1].Source, ".storyc") {
 		t.Fatalf("chunks include .storyc output: %#v", chunks)
+	}
+}
+
+func TestSplitSourcesUsesConfig(t *testing.T) {
+	dir := t.TempDir()
+	sourcePath := filepath.Join(dir, "source.md")
+	if err := os.WriteFile(sourcePath, []byte("1\n2\n3\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	chunkDir := filepath.Join(dir, "chunks")
+	if err := os.MkdirAll(chunkDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	chunks, _, err := splitSources([]string{sourcePath}, chunkDir, Config{MaxChunkLines: 2})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(chunks) != 2 {
+		t.Fatalf("chunk count = %d, want 2", len(chunks))
+	}
+	if chunks[0].EndLine != 2 {
+		t.Fatalf("first chunk end = %d, want 2", chunks[0].EndLine)
 	}
 }
 

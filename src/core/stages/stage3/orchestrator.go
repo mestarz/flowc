@@ -26,8 +26,9 @@ func Run(ctx context.Context, req Request) (*Result, error) {
 		workDir = current
 	}
 	req.WorkDir = workDir
+	config := req.Config.withDefaults()
 
-	dirs := stageDirs(workDir)
+	dirs := stageDirs(workDir, config)
 	if err := createDirs(dirs); err != nil {
 		return nil, err
 	}
@@ -69,16 +70,17 @@ func Run(ctx context.Context, req Request) (*Result, error) {
 	}, nil
 }
 
-func stageDirs(workDir string) map[string]string {
+func stageDirs(workDir string, config Config) map[string]string {
+	config = config.withDefaults()
 	base := filepath.Join(workDir, ".storyc", "stage3")
 	return map[string]string{
 		"base":         base,
-		"graph":        filepath.Join(base, "graph"),
-		"events":       filepath.Join(base, "events"),
-		"events_files": filepath.Join(base, "events", "events"),
-		"review":       filepath.Join(base, "review"),
-		"questions":    filepath.Join(base, "questions"),
-		"decisions":    filepath.Join(base, "decisions"),
+		"graph":        filepath.Join(base, config.GraphDir),
+		"events":       filepath.Join(base, config.EventsDir),
+		"events_files": filepath.Join(base, config.EventsDir, config.EventFilesDir),
+		"review":       filepath.Join(base, config.ReviewDir),
+		"questions":    filepath.Join(base, config.QuestionsDir),
+		"decisions":    filepath.Join(base, config.DecisionsDir),
 	}
 }
 

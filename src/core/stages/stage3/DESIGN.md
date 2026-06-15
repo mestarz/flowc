@@ -54,6 +54,29 @@ storyc --agent codex stage3
 
 ---
 
+## 配置
+
+Stage 3 的可配置参数定义在：
+
+```text
+src/core/stages/stage3/config.go
+```
+
+当前配置项：
+
+```text
+GraphDir       # 可浏览图目录，默认 graph
+EventsDir      # 事件草稿根目录，默认 events
+EventFilesDir  # 单事件 YAML 子目录，默认 events
+ReviewDir      # 审查报告目录，默认 review
+QuestionsDir   # 问题队列目录，默认 questions
+DecisionsDir   # 决策日志目录，默认 decisions
+```
+
+未传入配置时使用 `DefaultConfig()`。
+
+---
+
 ## 输出
 
 ```text

@@ -36,6 +36,25 @@ storyc --agent codex stage1 story/
 
 ---
 
+## 配置
+
+Stage 1 的可配置参数定义在：
+
+```text
+src/core/stages/stage1/config.go
+```
+
+当前配置项：
+
+```text
+MaxChunkLines  # 每个 chunk 的最大行数，默认 500
+SkipDirs       # 目录输入时跳过的目录名，默认 .storyc
+```
+
+未传入配置时使用 `DefaultConfig()`。
+
+---
+
 ## 工作目录
 
 所有中间产物写入当前执行命令目录下：

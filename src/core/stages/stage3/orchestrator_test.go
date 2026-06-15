@@ -27,6 +27,39 @@ func TestRunWritesStage3Outputs(t *testing.T) {
 	assertFileContains(t, result.OpenQuestionPath, `[]`)
 }
 
+func TestRunUsesStage3Config(t *testing.T) {
+	dir := t.TempDir()
+	writeStage2Fixture(t, dir)
+
+	result, err := Run(context.Background(), Request{
+		WorkDir: dir,
+		Agent:   NewLocalAgent(),
+		Config: Config{
+			GraphDir:      "custom_graph",
+			EventsDir:     "custom_events",
+			EventFilesDir: "custom_event_files",
+			ReviewDir:     "custom_review",
+			QuestionsDir:  "custom_questions",
+			DecisionsDir:  "custom_decisions",
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	assertFileContains(t, filepath.Join(dir, ".storyc", "stage3", "custom_events", "custom_event_files", "E_001_rescue_01_opening.yaml"), `blueprintId`)
+	assertFileContains(t, result.GraphViewPath, `"nodes"`)
+	if !strings.Contains(result.ValidationReportPath, "custom_review") {
+		t.Fatalf("validation path = %q, want custom_review", result.ValidationReportPath)
+	}
+	if !strings.Contains(result.OpenQuestionPath, "custom_questions") {
+		t.Fatalf("question path = %q, want custom_questions", result.OpenQuestionPath)
+	}
+	if !strings.Contains(result.ConfirmedDecisionPath, "custom_decisions") {
+		t.Fatalf("decision path = %q, want custom_decisions", result.ConfirmedDecisionPath)
+	}
+}
+
 func TestParseBlueprintsYAMLKeepsExits(t *testing.T) {
 	blueprints := parseBlueprintsYAML(mainlineBlueprintFixture())
 	if len(blueprints) != 1 {

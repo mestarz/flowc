@@ -34,13 +34,14 @@ func Run(ctx context.Context, req Request) (*Result, error) {
 		workDir = current
 	}
 	req.WorkDir = workDir
+	config := req.Config.withDefaults()
 
 	dirs := stageDirs(workDir)
 	if err := createDirs(dirs); err != nil {
 		return nil, err
 	}
 
-	chunks, sources, err := splitSources(req.Sources, dirs["chunks"])
+	chunks, sources, err := splitSources(req.Sources, dirs["chunks"], config)
 	if err != nil {
 		return nil, err
 	}
@@ -98,9 +99,10 @@ func createDirs(dirs map[string]string) error {
 	return nil
 }
 
-func splitSources(paths []string, chunkDir string) ([]Chunk, []SourceInfo, error) {
+func splitSources(paths []string, chunkDir string, config Config) ([]Chunk, []SourceInfo, error) {
 	var chunks []Chunk
-	sourcePaths, err := expandSourcePaths(paths)
+	config = config.withDefaults()
+	sourcePaths, err := expandSourcePaths(paths, config)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -115,8 +117,8 @@ func splitSources(paths []string, chunkDir string) ([]Chunk, []SourceInfo, error
 			ID:   fmt.Sprintf("src_%03d", sourceIndex+1),
 			Path: sourcePath,
 		}
-		for start := 0; start < len(lines); start += MaxChunkLines {
-			end := start + MaxChunkLines
+		for start := 0; start < len(lines); start += config.MaxChunkLines {
+			end := start + config.MaxChunkLines
 			if end > len(lines) {
 				end = len(lines)
 			}
@@ -141,8 +143,9 @@ func splitSources(paths []string, chunkDir string) ([]Chunk, []SourceInfo, error
 	return chunks, sources, nil
 }
 
-func expandSourcePaths(paths []string) ([]string, error) {
+func expandSourcePaths(paths []string, config Config) ([]string, error) {
 	var files []string
+	config = config.withDefaults()
 	for _, path := range paths {
 		info, err := os.Stat(path)
 		if err != nil {
@@ -152,7 +155,7 @@ func expandSourcePaths(paths []string) ([]string, error) {
 			files = append(files, path)
 			continue
 		}
-		dirFiles, err := filesInDir(path)
+		dirFiles, err := filesInDir(path, config.SkipDirs)
 		if err != nil {
 			return nil, err
 		}
@@ -162,14 +165,14 @@ func expandSourcePaths(paths []string) ([]string, error) {
 	return files, nil
 }
 
-func filesInDir(root string) ([]string, error) {
+func filesInDir(root string, skipDirs []string) ([]string, error) {
 	var files []string
 	err := filepath.WalkDir(root, func(path string, entry os.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
 		if entry.IsDir() {
-			if entry.Name() == ".storyc" {
+			if shouldSkipDir(entry.Name(), skipDirs) {
 				return filepath.SkipDir
 			}
 			return nil
@@ -184,6 +187,15 @@ func filesInDir(root string) ([]string, error) {
 		return nil
 	})
 	return files, err
+}
+
+func shouldSkipDir(name string, skipDirs []string) bool {
+	for _, skipDir := range skipDirs {
+		if name == skipDir {
+			return true
+		}
+	}
+	return false
 }
 
 func sourceLines(text string) []string {
