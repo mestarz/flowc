@@ -338,14 +338,34 @@ agent_raw_output.txt
 
 Engine 会在 Goal、Evaluation、Loop Decision prompt 前统一加入 storyc 运行上下文，明确当前 Agent 由 storyc CLI 调度，`.storyc` 是程序输出与运行记录目录，不应被当作用户原始输入或业务素材目录。
 
-如果未提供 `DecisionAgent`，Engine 使用 `RESULT` 标记进行最小规则决策：
+Loop Decision 是必经步骤。Engine 每轮都会在 Evaluation 后调用 Loop Agent，由 Loop Agent 判断是否继续循环。
+
+如果未提供单独的 `DecisionAgent`，Engine 会复用 `Agent` 执行 Loop Decision Prompt；这表示同一个底层 Agent 扮演第三个角色，而不是跳过第三个角色。
+
+Evaluation 的 `RESULT` 标记只作为 Loop Agent 的输入材料：
 
 ```text
-RESULT: pass            -> done
-RESULT: needs_revision  -> revise
-RESULT: ask_user        -> ask_user
-RESULT: failed          -> failed
+RESULT: pass            -> 验证意见为通过
+RESULT: needs_revision  -> 验证意见为需要修正
+RESULT: ask_user        -> 验证意见为需要开发者确认
+RESULT: failed          -> 验证意见为失败
 ```
+
+最终循环动作只以 Loop Agent 输出的 `DECISION` 为准。
+
+如果决策为 `continue` 或 `revise`，且仍有剩余轮次，Engine 会在下一轮 Goal Prompt 前追加“循环修订上下文”：
+
+```text
+1. 明确当前不是首次执行，而是第 N 轮修订
+2. 提醒 Agent 基于既有目标产物修正，不要当作全新任务重复生成
+3. 写入目标产物路径
+4. 写入上一轮 Loop Decision
+5. 写入上一轮 Evaluation 原文，即审查发现的问题
+6. 写入上一轮生成 Agent 输出摘要
+7. 如有开发者回答，一并写入修订上下文
+```
+
+该上下文会和原始 Goal 一起传给第一个 Goal Agent，使修订轮同时看到“目标”和“检查发现的问题”。
 
 如果决策为 `ask_user`，且调用方提供了 `UserInputFunc` 并仍有剩余轮次，Engine 会：
 
@@ -360,7 +380,7 @@ RESULT: failed          -> failed
 
 如果未提供 `UserInputFunc`，或已达到最大轮次，Engine 保持原行为：返回 `ask_user` 决策，由调用方自行处理。
 
-如果 Evaluation 已明确返回 `RESULT: ask_user`，Engine 会直接进入 `UserInputFunc`，不会先调用 `DecisionAgent` 重新解释该决策，避免在人工确认前继续执行下一轮判断或工具调用。
+如果 Evaluation 已明确返回 `RESULT: ask_user`，Engine 仍会先调用 Loop Agent。只有 Loop Agent 最终输出 `DECISION: ask_user` 时，Engine 才进入 `UserInputFunc`。
 
 如果启用 `AskUser`，Engine 会在每次 Evaluation prompt 后追加人工澄清要求：
 

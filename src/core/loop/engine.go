@@ -75,7 +75,7 @@ func (e Engine) Run(ctx context.Context, req RunRequest) (*RunResult, error) {
 		goalCtx := req.Context
 		goalCtx.Attempt = attempt
 		goalCtx.DeveloperAnswer = developerAnswer
-		prompt := e.goalPrompt(req.Goal, goalCtx)
+		prompt := e.goalPrompt(req.Goal, goalCtx, result.Iterations)
 		roundDir := filepath.Join(goalCtx.WorkDir, ".storyc", "runs", req.WorkflowID, fmt.Sprintf("round_%03d", attempt))
 		if err := os.MkdirAll(roundDir, 0o755); err != nil {
 			return nil, err
@@ -156,10 +156,7 @@ func (e Engine) Run(ctx context.Context, req RunRequest) (*RunResult, error) {
 }
 
 func writeDraftFiles(roundDir string, task *agent.TaskResult) error {
-	draft := task.LastMessage
-	if draft == "" {
-		draft = task.RawOutput
-	}
+	draft := taskText(*task)
 	if err := os.WriteFile(filepath.Join(roundDir, "draft.md"), []byte(draft), 0o644); err != nil {
 		return err
 	}
@@ -168,6 +165,13 @@ func writeDraftFiles(roundDir string, task *agent.TaskResult) error {
 		raw += "\n\nSTDERR:\n" + task.RawError
 	}
 	return os.WriteFile(filepath.Join(roundDir, "agent_raw_output.txt"), []byte(raw), 0o644)
+}
+
+func taskText(task agent.TaskResult) string {
+	if task.LastMessage != "" {
+		return task.LastMessage
+	}
+	return task.RawOutput
 }
 
 func formatDecision(decision LoopDecision) string {
@@ -184,8 +188,42 @@ func formatDecision(decision LoopDecision) string {
 	return text + "\n"
 }
 
-func (e Engine) goalPrompt(goal Goal, ctx GoalContext) string {
-	return storycAgentPrompt(ctx.WorkDir, ctx.OutputDir) + goal.BuildPrompt(ctx)
+func (e Engine) goalPrompt(goal Goal, ctx GoalContext, history []Iteration) string {
+	return storycAgentPrompt(ctx.WorkDir, ctx.OutputDir) + revisionGoalContext(ctx, history) + goal.BuildPrompt(ctx)
+}
+
+func revisionGoalContext(ctx GoalContext, history []Iteration) string {
+	if len(history) == 0 {
+		return ""
+	}
+	previous := history[len(history)-1]
+	var builder strings.Builder
+	builder.WriteString("循环修订上下文：\n")
+	builder.WriteString(fmt.Sprintf("- 当前是第 %d 轮执行，不是首次执行。\n", ctx.Attempt))
+	builder.WriteString("- 上一轮已经完成过生成任务，但审查发现问题；本轮应基于既有目标产物修正，不要当作全新任务重复生成。\n")
+	if ctx.Artifact.Path != "" {
+		builder.WriteString("- 目标产物路径：")
+		builder.WriteString(ctx.Artifact.Path)
+		builder.WriteByte('\n')
+	}
+	builder.WriteString("- 上一轮决策：")
+	builder.WriteString(string(previous.Decision.Action))
+	if previous.Decision.Reason != "" {
+		builder.WriteString("；原因：")
+		builder.WriteString(previous.Decision.Reason)
+	}
+	builder.WriteByte('\n')
+	if ctx.DeveloperAnswer != "" {
+		builder.WriteString("- 开发者补充：")
+		builder.WriteString(ctx.DeveloperAnswer)
+		builder.WriteByte('\n')
+	}
+	builder.WriteString("\n上一轮审查发现的问题：\n")
+	builder.WriteString(previous.Evaluation.Text)
+	builder.WriteString("\n\n上一轮生成 Agent 输出摘要：\n")
+	builder.WriteString(taskText(previous.TaskResult))
+	builder.WriteString("\n\n请先读取目标产物和上一轮审查问题，只修正被指出的问题，并保持已正确内容稳定。\n\n")
+	return builder.String()
 }
 
 func (e Engine) runEvaluation(ctx context.Context, req RunRequest, goalCtx GoalContext, prompt string, task *agent.TaskResult, result *RunResult) (EvaluationResult, error) {
@@ -227,13 +265,11 @@ func (e Engine) runEvaluation(ctx context.Context, req RunRequest, goalCtx GoalC
 }
 
 func (e Engine) runDecision(ctx context.Context, req RunRequest, prompt string, evaluation EvaluationResult, result *RunResult, developerAnswer string) (LoopDecision, error) {
-	if evaluation.Status == EvaluationStatusAskUser {
-		return decisionFromEvaluation(evaluation), nil
+	decisionAgent := e.DecisionAgent
+	if decisionAgent == nil {
+		decisionAgent = e.Agent
 	}
-	if e.DecisionAgent == nil {
-		return decisionFromEvaluation(evaluation), nil
-	}
-	decisionTask, err := e.DecisionAgent.Run(ctx, agent.TaskRequest{
+	decisionTask, err := decisionAgent.Run(ctx, agent.TaskRequest{
 		Prompt:    storycAgentPrompt(req.Context.WorkDir, req.Context.OutputDir) + decisionPrompt(LoopContext{GoalName: req.Goal.Name(), GoalPrompt: prompt, EvaluationResult: evaluation, History: result.Iterations, DeveloperAnswer: developerAnswer}),
 		SessionID: result.DecisionSessionID,
 		WorkDir:   req.Context.WorkDir,

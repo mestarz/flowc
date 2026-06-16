@@ -17,6 +17,9 @@ func (a fakeAgent) Run(ctx context.Context, req agent.TaskRequest) (*agent.TaskR
 	if strings.Contains(req.Prompt, "审查 Stage 2") {
 		return &agent.TaskResult{LastMessage: "RESULT: pass"}, nil
 	}
+	if strings.Contains(req.Prompt, "请基于 Goal、审查结果和历史轮次决定下一步循环动作") {
+		return &agent.TaskResult{LastMessage: "DECISION: done"}, nil
+	}
 	data := `{
 		"blueprints": [{
 			"id": "BP_001",

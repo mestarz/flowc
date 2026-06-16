@@ -77,6 +77,8 @@ BlueprintOutput
   questions
 ```
 
+蓝图具体字段样式由 `goal.go` 中的自然语言参考样式约束，不在 Stage 2 新增独立结构定义。Evaluation 只检查蓝图是否接近参考样式、是否可连接、是否有证据链。
+
 Evaluation 输出 Markdown，并保留最小机器标记：
 
 ```text
