@@ -16,9 +16,7 @@ loop.go        # Stage 1 workflow 标识和循环决策辅助
 
 ## 输入
 
-```text
-storyc stage1 <source...>
-```
+Stage 1 由 `storyc --workflow storyc --source <source...>` 控制流启动。
 
 `source` 可以是文件或目录。目录输入会递归展开，并跳过 `.storyc`、`.git`。
 

@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"context"
 	"io"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -29,6 +31,67 @@ func (a *scriptedCmdAgent) Run(ctx context.Context, req agent.TaskRequest) (*age
 func (a *scriptedCmdAgent) Status(ctx context.Context, req agent.StatusRequest) (*agent.AgentStatus, error) {
 	_ = ctx
 	return &agent.AgentStatus{SessionID: req.SessionID, State: agent.AgentStateDone}, nil
+}
+
+type workflowCmdAgent struct{}
+
+func (a workflowCmdAgent) Run(ctx context.Context, req agent.TaskRequest) (*agent.TaskResult, error) {
+	_ = ctx
+	if strings.Contains(req.Prompt, "审查 Stage") {
+		return &agent.TaskResult{LastMessage: "RESULT: pass"}, nil
+	}
+	switch {
+	case strings.Contains(req.OutputDir, filepath.Join("stage1", "agent")):
+		data := `{"canonFacts":[{"id":"fact_1","text":"薇蕾塔不是普通求救者","kind":"canon","evidence":[{"text":"薇蕾塔不是普通求救者","source":"source.md","lines":[1,1],"confidence":"high"}],"confidence":"high"}]}`
+		return &agent.TaskResult{LastMessage: data}, os.WriteFile(filepath.Join(req.OutputDir, "story_material_pack.json"), []byte(data), 0o644)
+	case strings.Contains(req.OutputDir, filepath.Join("stage2", "blueprints")):
+		data := `{"blueprints":[{"id":"BP_001","title":"公开审判","type":"mainline","entry":{"from":[]},"purpose":"建立主冲突","coreConflict":"净化审判","mustReveal":["薇蕾塔"],"mustNotReveal":[],"inputs":{"requiredFacts":["fact_1"]},"exits":[],"status":"ready","evidence":[{"text":"薇蕾塔不是普通求救者","source":"source.md","lines":[1,1],"confidence":"high"}]}],"questions":[]}`
+		return &agent.TaskResult{LastMessage: data}, os.WriteFile(filepath.Join(req.OutputDir, "blueprint_output.json"), []byte(data), 0o644)
+	case strings.Contains(req.OutputDir, filepath.Join("stage3", "events", "events")):
+		data := `{"events":[{"id":"EV_001","blueprintId":"BP_001","title":"公开审判现场","type":"entry","summary":"玩家进入公开审判。","playerQuestion":"是否介入？","entryFrom":[],"exits":[],"optional":false,"impact":"建立主冲突","affectsMainBranch":true,"status":"ready","evidence":[{"text":"公开审判","source":"blueprint","lines":[1,1],"confidence":"high"}]}],"questions":[]}`
+		return &agent.TaskResult{LastMessage: data}, os.WriteFile(filepath.Join(req.OutputDir, "event_output.json"), []byte(data), 0o644)
+	}
+	return &agent.TaskResult{LastMessage: ""}, nil
+}
+
+func (a workflowCmdAgent) Status(ctx context.Context, req agent.StatusRequest) (*agent.AgentStatus, error) {
+	_ = ctx
+	return &agent.AgentStatus{SessionID: req.SessionID, State: agent.AgentStateDone}, nil
+}
+
+func TestWorkflowRunsFromCLI(t *testing.T) {
+	dir := t.TempDir()
+	sourcePath := filepath.Join(dir, "source.md")
+	if err := os.WriteFile(sourcePath, []byte("薇蕾塔不能被写成普通求救者\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	var stdout bytes.Buffer
+	var stages []string
+	app := App{
+		Stdin:        strings.NewReader(""),
+		Stdout:       &stdout,
+		Stderr:       io.Discard,
+		WorkDir:      dir,
+		MaxLoopTurns: 1,
+		NewAgent: func(stage string, agentName string, writer io.Writer) agent.Agent {
+			_ = agentName
+			_ = writer
+			stages = append(stages, stage)
+			return workflowCmdAgent{}
+		},
+	}
+
+	err := app.Run([]string{"--workflow", "storyc", "--source", sourcePath})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(stdout.String(), filepath.Join(".storyc", "stage3", "events", "event_drafts.json")) {
+		t.Fatalf("stdout missing final artifact:\n%s", stdout.String())
+	}
+	if strings.Join(stages, ",") != "stage1,stage2,stage3" {
+		t.Fatalf("stages = %#v", stages)
+	}
 }
 
 func TestCustomLoopAsksUserAndContinues(t *testing.T) {

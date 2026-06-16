@@ -16,9 +16,7 @@ loop.go        # Stage 3 workflow 标识和循环决策辅助
 
 ## 输入
 
-```text
-storyc stage3
-```
+Stage 3 由 `storyc --workflow storyc --source <source...>` 控制流在 Stage 2 完成后启动。
 
 读取：
 

@@ -25,6 +25,8 @@ func (g MaterialPackGoal) BuildPrompt(ctx loop.GoalContext) string {
 	builder.WriteString("- 所有事实、角色、阵营、地点、规则、主题和问题都必须保留 evidence。\n")
 	builder.WriteString("- 不生成 Stage 2 蓝图、Stage 3 事件或代码。\n")
 	builder.WriteString("- 无法确认的内容写入 openQuestions，不要伪造结论。\n\n")
+	builder.WriteString(storyMaterialPackSchemaPrompt())
+	builder.WriteByte('\n')
 	builder.WriteString("输出目录：")
 	builder.WriteString(ctx.OutputDir)
 	builder.WriteString("\n产物路径：")

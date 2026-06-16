@@ -16,9 +16,9 @@ loop.go        # Stage 2 workflow 标识和循环决策辅助
 
 ## 输入
 
-```text
-storyc stage2 <主线目标>
-```
+Stage 2 由 `storyc --workflow storyc --source <source...>` 控制流在 Stage 1 完成后启动。
+
+蓝图目标由 storyc workflow 内置，不从 CLI 单独接收参数。
 
 读取：
 

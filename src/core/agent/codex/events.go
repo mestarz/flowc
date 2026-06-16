@@ -107,11 +107,7 @@ func itemEventLine(eventType string, item map[string]any) string {
 		}
 		if eventType == "item.completed" {
 			exitCode := exitCodeText(item["exit_code"])
-			output := stringValue(item["aggregated_output"])
-			if output != "" {
-				return blockLine("OUT", colorYellow, "exit="+exitCode+" "+output)
-			}
-			return eventTag("OUT", colorYellow) + " exit=" + exitCode
+			return eventTag("DONE", colorGreen) + " tool exit=" + exitCode
 		}
 	case "agent_message":
 		if eventType == "item.completed" {

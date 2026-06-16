@@ -33,13 +33,16 @@ func TestEventWriterPrintsReadableProgress(t *testing.T) {
 		"正在分析目录",
 		"[TOOL]",
 		"/usr/bin/bash -lc pwd",
-		"[OUT]",
-		"exit=0 /tmp",
+		"[DONE]",
+		"tool exit=0",
 		"正在总结当前目录",
 	} {
 		if !strings.Contains(text, want) {
 			t.Fatalf("output does not contain %q\n%s", want, text)
 		}
+	}
+	if strings.Contains(text, "/tmp") {
+		t.Fatalf("output should not contain tool result:\n%s", text)
 	}
 }
 

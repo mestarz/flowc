@@ -13,9 +13,7 @@ import (
 	"storyc/core/agent"
 	"storyc/core/agent/codex"
 	"storyc/core/loop"
-	"storyc/core/stages/stage1"
-	"storyc/core/stages/stage2"
-	"storyc/core/stages/stage3"
+	storyworkflow "storyc/core/workflow/storyc"
 )
 
 const customWorkflowID = "custom_loop"
@@ -66,37 +64,30 @@ func (a *App) Run(args []string) error {
 		return a.runCustomLoop(config)
 	}
 
-	switch config.Command {
-	case "stage1":
-		return a.runStage1(config)
-	case "stage2":
-		return a.runStage2(config)
-	case "stage3":
-		return a.runStage3(config)
-	default:
-		a.printUsage()
-		return nil
+	if config.Workflow == storyworkflow.WorkflowID {
+		return a.runWorkflow(config)
 	}
+
+	a.printUsage()
+	return nil
 }
 
 func (a *App) printUsage() {
-	fmt.Fprintln(a.stdout(), "usage: storyc [--agent codex] [--model <模型>] [-ask] stage1 <source...> | stage2 <主线目标> | stage3")
+	fmt.Fprintln(a.stdout(), "usage: storyc [--agent codex] [--model <模型>] [-ask] --workflow storyc --source <source...>")
 	fmt.Fprintln(a.stdout(), "       storyc [--agent codex] [--model <模型>] [-ask] --goal <目标> --validation <验证目标>")
 }
 
-func (a *App) runStage1(config cliConfig) error {
-	if len(config.Args) == 0 {
-		fmt.Fprintln(a.stdout(), "usage: storyc stage1 <source...>")
-		return nil
-	}
+func (a *App) runWorkflow(config cliConfig) error {
 	workDir, err := a.workDir()
 	if err != nil {
 		return err
 	}
-	result, err := stage1.Run(context.Background(), stage1.Request{
-		WorkDir:      workDir,
-		Sources:      config.Args,
-		Agent:        a.agent("stage1", config.AgentName),
+	result, err := storyworkflow.Run(context.Background(), storyworkflow.Request{
+		WorkDir: workDir,
+		Sources: config.Sources,
+		NewAgent: func(stage string) agent.Agent {
+			return a.agent(stage, config.AgentName)
+		},
 		Model:        config.Model,
 		MaxIteration: a.maxLoopTurns(),
 		UserInput:    a.askUser,
@@ -105,52 +96,7 @@ func (a *App) runStage1(config cliConfig) error {
 	if err != nil {
 		return err
 	}
-	fmt.Fprintln(a.stdout(), result.MaterialPackPath)
-	return nil
-}
-
-func (a *App) runStage2(config cliConfig) error {
-	if len(config.Args) == 0 {
-		fmt.Fprintln(a.stdout(), "usage: storyc stage2 <主线目标>")
-		return nil
-	}
-	workDir, err := a.workDir()
-	if err != nil {
-		return err
-	}
-	result, err := stage2.Run(context.Background(), stage2.Request{
-		WorkDir:      workDir,
-		Goal:         config.Args[0],
-		Agent:        a.agent("stage2", config.AgentName),
-		Model:        config.Model,
-		MaxIteration: a.maxLoopTurns(),
-		UserInput:    a.askUser,
-		Ask:          config.Ask,
-	})
-	if err != nil {
-		return err
-	}
-	fmt.Fprintln(a.stdout(), result.MainlineBlueprintPath)
-	return nil
-}
-
-func (a *App) runStage3(config cliConfig) error {
-	workDir, err := a.workDir()
-	if err != nil {
-		return err
-	}
-	result, err := stage3.Run(context.Background(), stage3.Request{
-		WorkDir:      workDir,
-		Agent:        a.agent("stage3", config.AgentName),
-		Model:        config.Model,
-		MaxIteration: a.maxLoopTurns(),
-		UserInput:    a.askUser,
-		Ask:          config.Ask,
-	})
-	if err != nil {
-		return err
-	}
-	fmt.Fprintln(a.stdout(), result.EventDraftsPath)
+	fmt.Fprintln(a.stdout(), result.FinalArtifact)
 	return nil
 }
 

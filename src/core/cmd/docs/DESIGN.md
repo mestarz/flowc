@@ -2,7 +2,7 @@
 
 ## 1. 设计目标
 
-`core/cmd` 是 `storyc` 二进制的命令入口层，负责解析 CLI 参数、创建 Agent、调用固定 Stage 或自定义 Loop 功能。
+`core/cmd` 是 `storyc` 二进制的命令入口层，负责解析 CLI 参数、创建 Agent、调用 storyc 控制流或自定义 Loop 功能。
 
 `main.go` 只负责把 `os.Args`、`stdin`、`stdout`、`stderr` 传入 `cmd.Execute`。
 
@@ -11,18 +11,30 @@
 命令入口有两种互斥模式：
 
 ```text
-固定 Stage 模式：
-storyc [--agent codex] [--model <模型>] [-ask] stage1 <source...>
-storyc [--agent codex] [--model <模型>] [-ask] stage2 <主线目标>
-storyc [--agent codex] [--model <模型>] [-ask] stage3
+storyc 控制流模式：
+storyc [--agent codex] [--model <模型>] [-ask] --workflow storyc --source <source...>
 
 自定义 Loop 功能模式：
 storyc [--agent codex] [--model <模型>] [-ask] --goal <目标> --validation <验证目标>
 ```
 
-传入 `--goal` 或 `--validation` 时，必须两者同时存在，且不能再传入 `stage1`、`stage2`、`stage3`。
+传入 `--goal` 或 `--validation` 时，必须两者同时存在，且不能再传入 `--workflow` 或 `--source`。
 
-不传 `--goal` 和 `--validation` 时，只执行固定 Stage。每个 Stage 使用代码中定义好的 Goal 和 Evaluation，不接收外部覆盖。
+不传 `--goal` 和 `--validation` 时，只能通过 `--workflow storyc` 启动默认控制流。`--source` 可以接收一个或多个文件、目录路径，作为 Stage 1 的原始材料输入。
+
+`core/cmd` 不再直接调用 Stage 包。固定剧情生成流程统一交给 `core/workflow/storyc` 编排，CLI 只负责把参数转换为 workflow request。
+
+`storyc` 控制流按固定顺序执行：
+
+```text
+stage1 material pack
+  ↓
+stage2 blueprint
+  ↓
+stage3 event draft
+```
+
+Stage 2 的蓝图目标由 workflow 内置，不再从 CLI 接收主线目标参数。
 
 `--model` 用于指定 Codex 执行模型。未显式传入时，默认使用 `gpt-5.4-mini`。
 
@@ -50,7 +62,7 @@ artifact         .storyc/custom_loop/custom_result.md
 
 空输入属于无效输入，命令行会提示开发者重新输入，不会把空回答传给 Loop Engine。
 
-固定 Stage 和自定义 Loop 功能共用同一套 stdin 交互逻辑。
+storyc 控制流和自定义 Loop 功能共用同一套 stdin 交互逻辑。
 
 ## 5. 终端界面
 
@@ -63,7 +75,7 @@ storyc 标题
 执行时间
 运行模式
 EXEC/CHECK/LOOP 三类 Agent 调用区块
-PROC/TOOL/OUT/DONE 等事件标签
+PROC/TOOL/DONE 等事件标签
 当前处理摘要、工具调用、工具输出摘要、回复、完成和失败状态
 ask_user 问题与输入提示
 ```
@@ -99,8 +111,7 @@ ASK_USER [SUMMARY] 正在确认需要人工决策的问题。
 [LOOP] 循环决策 Agent
   [PROC] 当前处理摘要
   [TOOL] 当前工具调用
-  [OUT] 工具输出摘要
-  [DONE] 本轮结束
+  [DONE] 工具或本轮结束
 ```
 
-`TOOL` 和 `OUT` 内容较长时自动改为多行块，后续行使用统一缩进，避免长命令撑开终端宽度。
+`TOOL` 内容较长时自动改为多行块，后续行使用统一缩进，避免长命令撑开终端宽度。工具执行结果不打印到界面，只显示退出码。

@@ -14,9 +14,15 @@ func (e MaterialPackEvaluation) BuildPrompt(ctx loop.EvaluationContext) string {
 
 检查重点：
 - story_material_pack.json 是否已写入输出目录。
+- story_material_pack.json 是否严格符合 StoryMaterialPack JSON 结构。
+- 禁止把 project 写成对象，project 必须是字符串。
+- 禁止把 evidence 写成 ["src_001"] 这类字符串数组，evidence 必须是对象数组。
+- 禁止用 facts 代替 canonFacts/inferredFacts/legacyFacts。
 - 角色、事实、规则、冲突和问题是否可追溯到 evidence。
 - 是否存在无证据推断、内部冲突或把旧材料覆盖 canon 的问题。
 - 是否错误生成了蓝图、事件或代码。
+
+` + storyMaterialPackSchemaPrompt() + `
 
 请用 Markdown 输出审查结论，并在末尾给出机器可读结果：
 RESULT: pass 或 RESULT: needs_revision 或 RESULT: ask_user 或 RESULT: failed

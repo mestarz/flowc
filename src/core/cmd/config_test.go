@@ -3,7 +3,7 @@ package cmd
 import "testing"
 
 func TestParseArgsDefaultsToCodexAgent(t *testing.T) {
-	config, ok := parseArgs([]string{"stage1", "story/"})
+	config, ok := parseArgs([]string{"--workflow", "storyc", "--source", "story/"})
 	if !ok {
 		t.Fatal("parse failed")
 	}
@@ -13,50 +13,60 @@ func TestParseArgsDefaultsToCodexAgent(t *testing.T) {
 	if config.Model != defaultModel {
 		t.Fatalf("model = %q, want %q", config.Model, defaultModel)
 	}
-	if config.Command != "stage1" {
-		t.Fatalf("command = %q, want stage1", config.Command)
+	if config.Workflow != "storyc" {
+		t.Fatalf("workflow = %q, want storyc", config.Workflow)
 	}
-	if len(config.Args) != 1 || config.Args[0] != "story/" {
-		t.Fatalf("args = %#v, want story/", config.Args)
+	if len(config.Sources) != 1 || config.Sources[0] != "story/" {
+		t.Fatalf("sources = %#v, want story/", config.Sources)
 	}
 }
 
 func TestParseArgsSupportsCodexAgent(t *testing.T) {
-	config, ok := parseArgs([]string{"--agent", "codex", "stage1", "story/"})
+	config, ok := parseArgs([]string{"--agent", "codex", "--workflow", "storyc", "--source", "story/"})
 	if !ok {
 		t.Fatal("parse failed")
 	}
 	if config.AgentName != "codex" {
 		t.Fatalf("agent = %q, want codex", config.AgentName)
 	}
-	if config.Command != "stage1" {
-		t.Fatalf("command = %q, want stage1", config.Command)
+	if config.Workflow != "storyc" {
+		t.Fatalf("workflow = %q, want storyc", config.Workflow)
 	}
 }
 
 func TestParseArgsSupportsModel(t *testing.T) {
-	config, ok := parseArgs([]string{"--model", "gpt-5.4", "stage1", "story/"})
+	config, ok := parseArgs([]string{"--model", "gpt-5.4", "--workflow", "storyc", "--source", "story/"})
 	if !ok {
 		t.Fatal("parse failed")
 	}
 	if config.Model != "gpt-5.4" {
 		t.Fatalf("model = %q, want gpt-5.4", config.Model)
 	}
-	if config.Command != "stage1" {
-		t.Fatalf("command = %q, want stage1", config.Command)
+	if config.Workflow != "storyc" {
+		t.Fatalf("workflow = %q, want storyc", config.Workflow)
 	}
 }
 
 func TestParseArgsSupportsAsk(t *testing.T) {
-	config, ok := parseArgs([]string{"-ask", "stage1", "story/"})
+	config, ok := parseArgs([]string{"-ask", "--workflow", "storyc", "--source", "story/"})
 	if !ok {
 		t.Fatal("parse failed")
 	}
 	if !config.Ask {
 		t.Fatal("ask = false, want true")
 	}
-	if config.Command != "stage1" {
-		t.Fatalf("command = %q, want stage1", config.Command)
+	if config.Workflow != "storyc" {
+		t.Fatalf("workflow = %q, want storyc", config.Workflow)
+	}
+}
+
+func TestParseArgsSupportsMultipleSources(t *testing.T) {
+	config, ok := parseArgs([]string{"--workflow", "storyc", "--source", "story/a.md", "story/b.md"})
+	if !ok {
+		t.Fatal("parse failed")
+	}
+	if len(config.Sources) != 2 || config.Sources[0] != "story/a.md" || config.Sources[1] != "story/b.md" {
+		t.Fatalf("sources = %#v", config.Sources)
 	}
 }
 
@@ -91,7 +101,7 @@ func TestParseArgsCustomLoopRequiresGoalAndValidation(t *testing.T) {
 }
 
 func TestParseArgsRejectsCustomLoopWithStage(t *testing.T) {
-	_, ok := parseArgs([]string{"--goal", "写一个片段", "--validation", "检查是否有冲突", "stage1"})
+	_, ok := parseArgs([]string{"--goal", "写一个片段", "--validation", "检查是否有冲突", "--workflow", "storyc"})
 	if ok {
 		t.Fatal("parse succeeded, want failure")
 	}
@@ -99,6 +109,20 @@ func TestParseArgsRejectsCustomLoopWithStage(t *testing.T) {
 
 func TestParseArgsRejectsIncompleteCustomLoop(t *testing.T) {
 	_, ok := parseArgs([]string{"--goal", "写一个片段"})
+	if ok {
+		t.Fatal("parse succeeded, want failure")
+	}
+}
+
+func TestParseArgsRejectsStageCommand(t *testing.T) {
+	_, ok := parseArgs([]string{"stage1", "story/"})
+	if ok {
+		t.Fatal("parse succeeded, want failure")
+	}
+}
+
+func TestParseArgsRejectsWorkflowWithoutSource(t *testing.T) {
+	_, ok := parseArgs([]string{"--workflow", "storyc"})
 	if ok {
 		t.Fatal("parse succeeded, want failure")
 	}

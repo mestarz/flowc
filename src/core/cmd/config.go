@@ -6,8 +6,8 @@ type cliConfig struct {
 	AgentName  string
 	Model      string
 	Ask        bool
-	Command    string
-	Args       []string
+	Workflow   string
+	Sources    []string
 	Goal       string
 	Validation string
 }
@@ -31,6 +31,21 @@ func parseArgs(args []string) (cliConfig, bool) {
 		case "-ask":
 			config.Ask = true
 			args = args[1:]
+		case "--workflow":
+			if len(args) < 2 {
+				return cliConfig{}, false
+			}
+			config.Workflow = args[1]
+			args = args[2:]
+		case "--source":
+			if len(args) < 2 || isFlag(args[1]) {
+				return cliConfig{}, false
+			}
+			args = args[1:]
+			for len(args) > 0 && !isFlag(args[0]) {
+				config.Sources = append(config.Sources, args[0])
+				args = args[1:]
+			}
 		case "--goal":
 			if len(args) < 2 {
 				return cliConfig{}, false
@@ -44,15 +59,17 @@ func parseArgs(args []string) (cliConfig, bool) {
 			config.Validation = args[1]
 			args = args[2:]
 		default:
-			config.Command = args[0]
-			config.Args = args[1:]
-			args = nil
+			return cliConfig{}, false
 		}
 	}
 
 	customLoop := config.Goal != "" || config.Validation != ""
 	if customLoop {
-		return config, config.Goal != "" && config.Validation != "" && config.Command == ""
+		return config, config.Goal != "" && config.Validation != "" && config.Workflow == "" && len(config.Sources) == 0
 	}
-	return config, config.Command != ""
+	return config, config.Workflow == "storyc" && len(config.Sources) > 0
+}
+
+func isFlag(value string) bool {
+	return len(value) > 0 && value[0] == '-'
 }
