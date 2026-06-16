@@ -2,13 +2,16 @@ package stage1
 
 func storyMaterialPackSchemaPrompt() string {
 	return `StoryMaterialPack JSON 结构要求：
-- 顶层只能使用这些业务字段：project, sources, characters, factions, locations, worldRules, themes, characterGoals, taboos, canonFacts, inferredFacts, legacyFacts, conflicts, openQuestions, confirmedDecisions, metadata。
-- 不要输出 facts、relationships、artifacts、schema、stage 等未定义顶层字段。
+- 顶层只能使用这些业务字段：project, sources, documents, openQuestions, confirmedDecisions, metadata。
+- 不要输出 characters、world、facts、relationships、artifacts、schema、stage 等未定义顶层字段。
 - project 必须是字符串，例如 "storyc"，不允许写成 {"name":"...","summary":"..."} 对象。project 可写空字符串，程序会覆盖。
 - sources 元素格式：{"id":"src_001","path":"story/xxx.md"}。
-- characters/factions/locations/worldRules/themes/characterGoals/taboos 元素格式：{"name":"名称","summary":"摘要","evidence":[Evidence],"confidence":"high|medium|low"}。
-- canonFacts/inferredFacts/legacyFacts 元素格式：{"id":"fact_001","text":"事实文本","kind":"canon|inferred|legacy","evidence":[Evidence],"confidence":"high|medium|low"}。
-- conflicts 元素格式：{"id":"conflict_001","summary":"冲突摘要","status":"open|resolved","options":[{"text":"方案","priority":"high|medium|low","evidence":[Evidence]}],"resolution":"处理结论","evidence":[Evidence]}。
+- documents 元素格式：{"category":"characters|world","name":"名称","fileName":"名称.md","content":"Markdown 正文","evidence":[Evidence]}。
+- documents 只允许 characters 和 world 两类；原始输入不限制文件类型，但最终材料文档只整理为 Markdown。
+- characters 文档应参考原始人物文件写法，保留人物目标、人生来路、当前矛盾、后续方向等适合该角色的章节。
+- world 文档应参考原始世界设定文件写法，保留核心定位、规则说明、剧情作用等适合该设定的章节。
+- fileName 必须是最终 Markdown 文件名，例如 "艾伦.md"、"冬末镇.md"。
+- content 必须是完整 Markdown 文本，以 "# 名称" 开头，不要只写摘要。
 - openQuestions 元素格式：{"id":"q_001","question":"问题","recommendation":"建议","reason":"原因","impact":["影响"],"evidence":[Evidence],"blockedFields":["受阻字段"]}。
 - confirmedDecisions 元素格式：{"id":"decision_001","text":"决策","reason":"原因","evidence":[Evidence]}。
 - metadata 格式：{"generatedAt":"","sourceCount":0}，generatedAt 和 sourceCount 可留空或 0，程序会覆盖。

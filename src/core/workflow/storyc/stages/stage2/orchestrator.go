@@ -111,12 +111,13 @@ func createDirs(dirs map[string]string) error {
 }
 
 func readMaterialPack(workDir string) (StoryMaterialPack, error) {
-	path := filepath.Join(workDir, ".storyc", "stage1", "material_pack", "story_material_pack.yaml")
+	path := filepath.Join(workDir, ".storyc", "stage1", "material_pack", "story_material_pack.json")
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return StoryMaterialPack{}, err
 	}
-	return parseMaterialPackYAML(string(data)), nil
+	var pack StoryMaterialPack
+	return pack, json.Unmarshal(data, &pack)
 }
 
 func readStage1Decisions(workDir string) ([]Decision, error) {

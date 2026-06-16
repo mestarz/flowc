@@ -23,26 +23,39 @@ Stage 1 由 `storyc --workflow storyc --source <source...>` 控制流启动。
 ## 执行流程
 
 ```text
-收集输入源
+收集输入源并估算行数/token
   ↓
 写入 .storyc/stage1/sources.json
   ↓
-调用 loop.Engine
+按 chunk 切分输入
   ↓
-Stage1 Goal Agent 写入 story_material_pack.json
+每个 chunk 调用 loop.Engine
   ↓
-Stage1 Evaluation 输出 RESULT
+Chunk Agent 写入 chunk_material_pack.json
+  ↓
+写入 chunk evidence_index 与 coverage_report
+  ↓
+Merge Agent 合并 chunk 产物
+  ↓
+Stage1 Merge Agent 写入 story_material_pack.json
   ↓
 生成稳定 Stage 1 产物
 ```
 
-Stage 1 不再维护拆分 Agent、审查 Agent、冲突 Agent 和本地模拟 Agent。Agent 只需要围绕单一目标生成最终材料包。
+Stage 1 会尽量保持文件完整性。多个小文件合并到单个 chunk；单文件超过 1000 行但未超过 64K 估算 token 时不强拆；只有单文件估算超过 64K token 时才按行段拆分。
 
 ## 运行记录
 
 Loop Engine 写入：
 
 ```text
+.storyc/runs/stage1_material_pack_chunk_001/round_001/
+  goal.md
+  draft.md
+  evaluation.md
+  loop_decision.md
+  agent_raw_output.txt
+
 .storyc/runs/stage1_material_pack/round_001/
   goal.md
   draft.md
@@ -56,10 +69,29 @@ Loop Engine 写入：
 生成 Agent 必须写入：
 
 ```text
+.storyc/stage1/chunks/chunk_001/chunk_material_pack.json
 .storyc/stage1/agent/story_material_pack.json
 ```
 
-JSON 结构使用 `StoryMaterialPack`。所有事实、角色、阵营、地点、规则、主题、冲突和问题都应保留 evidence。
+JSON 结构使用文档型 `StoryMaterialPack`。顶层核心字段：
+
+```text
+project
+sources
+documents
+openQuestions
+confirmedDecisions
+metadata
+```
+
+`documents` 只输出两类：
+
+```text
+characters
+world
+```
+
+原始输入不限制文件类型，但最终材料包只生成 Markdown 材料文档。非 characters/world 的输入只能作为证据来源，不生成最终分类目录。
 
 Evaluation 输出 Markdown，并保留最小机器标记：
 
@@ -73,12 +105,21 @@ RESULT: failed
 ## 稳定产物
 
 ```text
+.storyc/stage1/chunks/manifest.json
+.storyc/stage1/chunks/chunk_001/sources.json
+.storyc/stage1/chunks/chunk_001/chunk_material_pack.json
+.storyc/stage1/chunks/chunk_001/evidence_index.json
+.storyc/stage1/chunks/chunk_001/coverage_report.md
+.storyc/stage1/material_pack/story_material_pack.json
 .storyc/stage1/material_pack/story_material_pack.yaml
 .storyc/stage1/material_pack/source_map.json
-.storyc/stage1/material_pack/conflict_report.md
 .storyc/stage1/material_pack/validation_report.md
 .storyc/stage1/material_pack/README.md
 .storyc/stage1/material_pack/manifest.json
+.storyc/stage1/material_pack/characters/*.md
+.storyc/stage1/material_pack/world/*.md
+.storyc/stage1/material_pack/evidence/evidence_index.json
+.storyc/stage1/material_pack/evidence/coverage_report.md
 .storyc/stage1/questions/open_questions.json
 .storyc/stage1/decisions/confirmed_decisions.json
 .storyc/stage1/decisions/decision_log.md

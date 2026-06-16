@@ -23,7 +23,10 @@ Stage 2 由 `storyc --workflow storyc --source <source...>` 控制流在 Stage 1
 读取：
 
 ```text
-.storyc/stage1/material_pack/story_material_pack.yaml
+.storyc/stage1/material_pack/story_material_pack.json
+.storyc/stage1/material_pack/characters/
+.storyc/stage1/material_pack/world/
+.storyc/stage1/material_pack/evidence/evidence_index.json
 .storyc/stage1/decisions/confirmed_decisions.json
 ```
 

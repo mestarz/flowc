@@ -34,21 +34,29 @@ type Evidence struct {
 	Confidence string `json:"confidence"`
 }
 
-type MaterialFact struct {
-	ID         string     `json:"id"`
-	Text       string     `json:"text"`
-	Kind       string     `json:"kind"`
-	Evidence   []Evidence `json:"evidence"`
-	Confidence string     `json:"confidence"`
+type SourceInfo struct {
+	ID              string `json:"id"`
+	Path            string `json:"path"`
+	StartLine       int    `json:"startLine"`
+	EndLine         int    `json:"endLine"`
+	LineCount       int    `json:"lineCount"`
+	EstimatedTokens int    `json:"estimatedTokens"`
+}
+
+type MaterialDocument struct {
+	Category string     `json:"category"`
+	Name     string     `json:"name"`
+	FileName string     `json:"fileName"`
+	Content  string     `json:"content"`
+	Evidence []Evidence `json:"evidence"`
 }
 
 type StoryMaterialPack struct {
-	Project            string         `json:"project"`
-	CanonFacts         []MaterialFact `json:"canonFacts"`
-	InferredFacts      []MaterialFact `json:"inferredFacts"`
-	LegacyFacts        []MaterialFact `json:"legacyFacts"`
-	OpenQuestions      []Question     `json:"openQuestions"`
-	ConfirmedDecisions []Decision     `json:"confirmedDecisions"`
+	Project            string             `json:"project"`
+	Sources            []SourceInfo       `json:"sources"`
+	Documents          []MaterialDocument `json:"documents"`
+	OpenQuestions      []Question         `json:"openQuestions"`
+	ConfirmedDecisions []Decision         `json:"confirmedDecisions"`
 }
 
 // Blueprint 描述一个大粒度剧情阶段。

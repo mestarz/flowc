@@ -4,10 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"os"
 	"path/filepath"
-	"sort"
 	"time"
 
 	"storyc/core/loop"
@@ -43,10 +41,52 @@ func Run(ctx context.Context, req Request) (*Result, error) {
 	if err := writeJSON(filepath.Join(dirs["base"], "sources.json"), sources); err != nil {
 		return nil, err
 	}
+	chunks := buildSourceChunks(sources, dirs["chunks"])
+	if err := createChunkDirs(chunks); err != nil {
+		return nil, err
+	}
+	if err := writeJSON(filepath.Join(dirs["chunks"], "manifest.json"), chunkManifest(chunks)); err != nil {
+		return nil, err
+	}
+
+	for _, chunk := range chunks {
+		if err := writeJSON(filepath.Join(dirs["chunks"], chunk.ID, "sources.json"), chunk.Sources); err != nil {
+			return nil, err
+		}
+		engine := loop.Engine{Agent: req.Agent, Model: req.Model, MaxIteration: req.MaxIteration, UserInput: req.UserInput, AskUser: req.Ask}
+		_, err = engine.Run(ctx, loop.RunRequest{
+			Goal:       MaterialPackGoal{Chunk: chunk},
+			Evaluation: MaterialPackEvaluation{},
+			WorkflowID: WorkflowID + "_" + chunk.ID,
+			Context: loop.GoalContext{
+				ProjectDir: workDir,
+				WorkDir:    workDir,
+				OutputDir:  filepath.Join(dirs["chunks"], chunk.ID),
+				Artifact: loop.ArtifactSpec{
+					Path:   chunk.OutputPath,
+					Format: "json",
+					Name:   "Chunk Material Pack",
+				},
+			},
+		})
+		if err != nil {
+			return nil, err
+		}
+		chunkPack, err := readMaterialPackJSON(chunk.OutputPath)
+		if err != nil {
+			return nil, err
+		}
+		if err := writeJSON(filepath.Join(dirs["chunks"], chunk.ID, "evidence_index.json"), evidenceEntries(chunkPack)); err != nil {
+			return nil, err
+		}
+		if err := os.WriteFile(filepath.Join(dirs["chunks"], chunk.ID, "coverage_report.md"), []byte(coverageReport(chunkPack)), 0o644); err != nil {
+			return nil, err
+		}
+	}
 
 	engine := loop.Engine{Agent: req.Agent, Model: req.Model, MaxIteration: req.MaxIteration, UserInput: req.UserInput, AskUser: req.Ask}
 	_, err = engine.Run(ctx, loop.RunRequest{
-		Goal:       MaterialPackGoal{Sources: sources},
+		Goal:       MaterialPackMergeGoal{Chunks: chunks},
 		Evaluation: MaterialPackEvaluation{},
 		WorkflowID: WorkflowID,
 		Context: loop.GoalContext{
@@ -95,6 +135,7 @@ func stageDirs(workDir string) map[string]string {
 		"questions":     filepath.Join(base, "questions"),
 		"decisions":     filepath.Join(base, "decisions"),
 		"material_pack": filepath.Join(base, "material_pack"),
+		"chunks":        filepath.Join(base, "chunks"),
 	}
 }
 
@@ -107,58 +148,13 @@ func createDirs(dirs map[string]string) error {
 	return nil
 }
 
-func collectSources(paths []string) ([]SourceInfo, error) {
-	var files []string
-	for _, path := range paths {
-		info, err := os.Stat(path)
-		if err != nil {
-			return nil, err
-		}
-		if !info.IsDir() {
-			files = append(files, path)
-			continue
-		}
-		dirFiles, err := filesInDir(path)
-		if err != nil {
-			return nil, err
-		}
-		files = append(files, dirFiles...)
-	}
-	sort.Strings(files)
-
-	sources := make([]SourceInfo, len(files))
-	for index, path := range files {
-		sources[index] = SourceInfo{ID: sourceID(index), Path: path}
-	}
-	return sources, nil
-}
-
-func filesInDir(root string) ([]string, error) {
-	var files []string
-	err := filepath.WalkDir(root, func(path string, entry os.DirEntry, err error) error {
-		if err != nil {
+func createChunkDirs(chunks []SourceChunk) error {
+	for _, chunk := range chunks {
+		if err := os.MkdirAll(filepath.Dir(chunk.OutputPath), 0o755); err != nil {
 			return err
 		}
-		if entry.IsDir() {
-			if entry.Name() == ".storyc" || entry.Name() == ".git" {
-				return filepath.SkipDir
-			}
-			return nil
-		}
-		info, err := entry.Info()
-		if err != nil {
-			return err
-		}
-		if info.Mode().IsRegular() {
-			files = append(files, path)
-		}
-		return nil
-	})
-	return files, err
-}
-
-func sourceID(index int) string {
-	return fmt.Sprintf("src_%03d", index+1)
+	}
+	return nil
 }
 
 func readMaterialPackJSON(path string) (StoryMaterialPack, error) {

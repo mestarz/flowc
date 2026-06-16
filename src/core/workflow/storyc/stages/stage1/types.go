@@ -34,23 +34,6 @@ type Evidence struct {
 	Confidence string `json:"confidence"`
 }
 
-// MaterialItem 描述角色、阵营、地点、规则、主题等材料条目。
-type MaterialItem struct {
-	Name       string     `json:"name"`
-	Summary    string     `json:"summary"`
-	Evidence   []Evidence `json:"evidence"`
-	Confidence string     `json:"confidence"`
-}
-
-// MaterialFact 描述可进入 SMP 的事实。
-type MaterialFact struct {
-	ID         string     `json:"id"`
-	Text       string     `json:"text"`
-	Kind       string     `json:"kind"`
-	Evidence   []Evidence `json:"evidence"`
-	Confidence string     `json:"confidence"`
-}
-
 // Question 描述需要向开发者 grill-to 澄清的问题。
 type Question struct {
 	ID             string     `json:"id"`
@@ -88,31 +71,51 @@ type Decision struct {
 
 // SourceInfo 描述一个输入源。
 type SourceInfo struct {
-	ID   string `json:"id"`
-	Path string `json:"path"`
+	ID              string `json:"id"`
+	Path            string `json:"path"`
+	StartLine       int    `json:"startLine"`
+	EndLine         int    `json:"endLine"`
+	LineCount       int    `json:"lineCount"`
+	EstimatedTokens int    `json:"estimatedTokens"`
 }
 
-// StoryMaterialPack 是 Stage 1 的最终 SMP。
+// MaterialDocument 描述 Stage 1 整理出的 Markdown 材料文档。
+type MaterialDocument struct {
+	Category string     `json:"category"`
+	Name     string     `json:"name"`
+	FileName string     `json:"fileName"`
+	Content  string     `json:"content"`
+	Evidence []Evidence `json:"evidence"`
+}
+
+// StoryMaterialPack 是 Stage 1 的最终文档型 SMP。
 type StoryMaterialPack struct {
-	Project            string         `json:"project"`
-	Sources            []SourceInfo   `json:"sources"`
-	Characters         []MaterialItem `json:"characters"`
-	Factions           []MaterialItem `json:"factions"`
-	Locations          []MaterialItem `json:"locations"`
-	WorldRules         []MaterialItem `json:"worldRules"`
-	Themes             []MaterialItem `json:"themes"`
-	CharacterGoals     []MaterialItem `json:"characterGoals"`
-	Taboos             []MaterialItem `json:"taboos"`
-	CanonFacts         []MaterialFact `json:"canonFacts"`
-	InferredFacts      []MaterialFact `json:"inferredFacts"`
-	LegacyFacts        []MaterialFact `json:"legacyFacts"`
-	Conflicts          []Conflict     `json:"conflicts"`
-	OpenQuestions      []Question     `json:"openQuestions"`
-	ConfirmedDecisions []Decision     `json:"confirmedDecisions"`
-	Metadata           Metadata       `json:"metadata"`
+	Project            string             `json:"project"`
+	Sources            []SourceInfo       `json:"sources"`
+	Documents          []MaterialDocument `json:"documents"`
+	OpenQuestions      []Question         `json:"openQuestions"`
+	ConfirmedDecisions []Decision         `json:"confirmedDecisions"`
+	Metadata           Metadata           `json:"metadata"`
 }
 
 type Metadata struct {
 	GeneratedAt string `json:"generatedAt"`
 	SourceCount int    `json:"sourceCount"`
+}
+
+// SourceChunk 描述一次 Stage 1 Agent 允许分析的源材料分片。
+type SourceChunk struct {
+	ID              string       `json:"id"`
+	Sources         []SourceInfo `json:"sources"`
+	LineCount       int          `json:"lineCount"`
+	EstimatedTokens int          `json:"estimatedTokens"`
+	OutputPath      string       `json:"outputPath"`
+}
+
+type ChunkManifest struct {
+	MaxLinesPerChunk    int           `json:"maxLinesPerChunk"`
+	MaxTokensPerChunk   int           `json:"maxTokensPerChunk"`
+	SplitFileTokenLimit int           `json:"splitFileTokenLimit"`
+	Chunks              []SourceChunk `json:"chunks"`
+	GeneratedAt         string        `json:"generatedAt"`
 }

@@ -18,8 +18,11 @@ func (a fakeWorkflowAgent) Run(ctx context.Context, req agent.TaskRequest) (*age
 		return &agent.TaskResult{LastMessage: "RESULT: pass"}, nil
 	}
 	switch {
+	case strings.Contains(req.OutputDir, filepath.Join("stage1", "chunks")):
+		data := `{"documents":[{"category":"characters","name":"薇蕾塔","fileName":"薇蕾塔.md","content":"# 薇蕾塔\n\n## 核心定位\n\n薇蕾塔不是普通求救者。","evidence":[{"text":"薇蕾塔不是普通求救者","source":"src_001","lines":[1,1],"confidence":"high"}]}]}`
+		return &agent.TaskResult{LastMessage: data}, os.WriteFile(filepath.Join(req.OutputDir, "chunk_material_pack.json"), []byte(data), 0o644)
 	case strings.Contains(req.OutputDir, filepath.Join("stage1", "agent")):
-		data := `{"canonFacts":[{"id":"fact_1","text":"薇蕾塔不是普通求救者","kind":"canon","evidence":[{"text":"薇蕾塔不是普通求救者","source":"source.md","lines":[1,1],"confidence":"high"}],"confidence":"high"}]}`
+		data := `{"documents":[{"category":"characters","name":"薇蕾塔","fileName":"薇蕾塔.md","content":"# 薇蕾塔\n\n## 核心定位\n\n薇蕾塔不是普通求救者。","evidence":[{"text":"薇蕾塔不是普通求救者","source":"src_001","lines":[1,1],"confidence":"high"}]}]}`
 		return &agent.TaskResult{LastMessage: data}, os.WriteFile(filepath.Join(req.OutputDir, "story_material_pack.json"), []byte(data), 0o644)
 	case strings.Contains(req.OutputDir, filepath.Join("stage2", "blueprints")):
 		data := `{"blueprints":[{"id":"BP_001","title":"公开审判","type":"mainline","entry":{"from":[]},"purpose":"建立主冲突","coreConflict":"净化审判","mustReveal":["薇蕾塔"],"mustNotReveal":[],"inputs":{"requiredFacts":["fact_1"]},"exits":[],"status":"ready","evidence":[{"text":"薇蕾塔不是普通求救者","source":"source.md","lines":[1,1],"confidence":"high"}]}],"questions":[]}`
@@ -57,7 +60,7 @@ func TestRunExecutesStoryControlFlow(t *testing.T) {
 	if result.Flow.ID != WorkflowID {
 		t.Fatalf("flow id = %q, want %q", result.Flow.ID, WorkflowID)
 	}
-	assertFileContains(t, result.Stage1.MaterialPackPath, "canonFacts")
+	assertFileContains(t, result.Stage1.MaterialPackPath, "documents")
 	assertFileContains(t, result.Stage2.MainlineBlueprintPath, "BP_001")
 	assertFileContains(t, result.Stage3.EventDraftsPath, "EV_001")
 	if result.FinalArtifact != result.Stage3.EventDraftsPath {
