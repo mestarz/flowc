@@ -37,11 +37,11 @@ Agent 按 prompt 读取 Stage 1 稳定材料包
   ↓
 调用 loop.Engine
   ↓
-Stage2 Goal Agent 写入 blueprint_output.json
+Stage2 Goal Agent 写入蓝图文档
   ↓
 Stage2 Evaluation 输出 RESULT
   ↓
-读取蓝图 JSON
+读取蓝图产物
   ↓
 生成蓝图图谱和稳定 Stage 2 产物
 ```
@@ -63,21 +63,9 @@ Loop Engine 写入：
 
 ## Agent 输出
 
-生成 Agent 必须写入：
+生成 Agent 输出 Narrative Blueprint 文档。蓝图文档描述大事件范围、参与者、核心冲突、必出内容、禁出内容、成功和失败走向，以及 Stage 3 拆分事件节点时需要遵守的剧情约束。
 
-```text
-.storyc/stage2/blueprints/blueprint_output.json
-```
-
-JSON 结构：
-
-```text
-BlueprintOutput
-  blueprints
-  questions
-```
-
-蓝图具体字段样式由 `goal.go` 中的自然语言参考样式约束，不在 Stage 2 新增独立结构定义。Evaluation 只检查蓝图是否接近参考样式、是否可连接、是否有证据链。
+蓝图具体内容样式由 `goal.go` 中的自然语言参考样式约束，不在 Stage 2 新增独立结构定义。Evaluation 检查蓝图是否描述大事件范围、是否有清晰分支和证据链、是否可供 Stage 3 拆分事件节点。
 
 Evaluation 输出 Markdown，并保留最小机器标记：
 
