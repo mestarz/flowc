@@ -56,21 +56,25 @@ func Run(ctx context.Context, req Request) (*Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	for _, event := range eventOutput.Events {
-		if err := writeYAML(filepath.Join(dirs["events_files"], event.ID+".yaml"), event); err != nil {
-			return nil, err
+	for _, group := range eventOutput.EventGroups {
+		for _, node := range group.Nodes {
+			if err := writeYAML(filepath.Join(dirs["events_files"], node.ID+".yaml"), node); err != nil {
+				return nil, err
+			}
 		}
 	}
 	review := &EventReview{}
-	graphView := buildGraphView(eventOutput.Events)
+	graphView := buildGraphView(eventOutput.EventGroups)
 	if err := writeFinalOutputs(dirs, graphView, eventOutput, review, nil); err != nil {
 		return nil, err
 	}
 
+	eventGroupsPath := filepath.Join(dirs["events"], "event_groups.json")
 	return &Result{
 		StageDir:              filepath.Join(workDir, ".storyc", "stage3"),
 		GraphViewPath:         filepath.Join(dirs["graph"], "graph_view.json"),
-		EventDraftsPath:       filepath.Join(dirs["events"], "event_drafts.json"),
+		EventGroupsPath:       eventGroupsPath,
+		EventDraftsPath:       eventGroupsPath,
 		ValidationReportPath:  filepath.Join(dirs["review"], "validation_report.md"),
 		BranchEvidencePath:    filepath.Join(dirs["review"], "branch_evidence_report.md"),
 		OpenQuestionPath:      filepath.Join(dirs["questions"], "open_questions.json"),
@@ -107,44 +111,44 @@ func readEventOutputDir(dir string) (*EventOutput, error) {
 		if err := json.Unmarshal(data, &part); err != nil {
 			return err
 		}
-		output.Events = append(output.Events, part.Events...)
+		output.EventGroups = append(output.EventGroups, part.EventGroups...)
 		output.Questions = append(output.Questions, part.Questions...)
 		return nil
 	})
 	return &output, err
 }
 
-func buildGraphView(events []EventDraft) GraphView {
+func buildGraphView(groups []EventGroup) GraphView {
 	var view GraphView
-	entryByBlueprint := map[string]string{}
-	for _, event := range events {
-		if event.Type == "entry" {
-			entryByBlueprint[event.BlueprintID] = event.ID
-		}
-	}
-	for _, event := range events {
-		view.Nodes = append(view.Nodes, GraphNode{
-			ID:          event.ID,
-			BlueprintID: event.BlueprintID,
-			Title:       event.Title,
-			Type:        event.Type,
-			Optional:    event.Optional,
-			Status:      event.Status,
-		})
-		for _, exit := range event.Exits {
-			if exit.To == "" {
-				continue
-			}
-			to := exit.To
-			if entryID, ok := entryByBlueprint[exit.To]; ok {
-				to = entryID
-			}
-			view.Edges = append(view.Edges, GraphEdge{
-				From:    event.ID,
-				To:      to,
-				Meaning: exit.Meaning,
+	for _, group := range groups {
+		for _, node := range group.Nodes {
+			view.Nodes = append(view.Nodes, GraphNode{
+				ID:          node.ID,
+				GroupID:     group.ID,
+				BlueprintID: group.BlueprintID,
+				Title:       node.Title,
+				Type:        node.Type,
+				Optional:    node.Optional,
+				Status:      node.Status,
 			})
+			appendOutcomeEdge(&view, node.ID, "greatSuccess", node.Outcomes.GreatSuccess)
+			appendOutcomeEdge(&view, node.ID, "success", node.Outcomes.Success)
+			appendOutcomeEdge(&view, node.ID, "failure", node.Outcomes.Failure)
+			appendOutcomeEdge(&view, node.ID, "greatFailure", node.Outcomes.GreatFailure)
 		}
 	}
 	return view
+}
+
+func appendOutcomeEdge(view *GraphView, from string, outcomeName string, outcome EventOutcome) {
+	if !outcome.Enabled || outcome.NextNodeID == "" {
+		return
+	}
+	view.Edges = append(view.Edges, GraphEdge{
+		From:       from,
+		To:         outcome.NextNodeID,
+		Outcome:    outcomeName,
+		Meaning:    outcome.BranchMeaning,
+		EffectText: outcome.EffectText,
+	})
 }

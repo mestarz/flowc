@@ -19,6 +19,7 @@ type Request struct {
 type Result struct {
 	StageDir              string
 	GraphViewPath         string
+	EventGroupsPath       string
 	EventDraftsPath       string
 	ValidationReportPath  string
 	BranchEvidencePath    string
@@ -33,33 +34,89 @@ type Evidence struct {
 	Confidence string `json:"confidence"`
 }
 
-type EventDraft struct {
-	ID                string      `json:"id"`
-	BlueprintID       string      `json:"blueprintId"`
-	Title             string      `json:"title"`
-	Type              string      `json:"type"`
-	Summary           string      `json:"summary"`
-	PlayerQuestion    string      `json:"playerQuestion"`
-	EntryFrom         []string    `json:"entryFrom"`
-	Exits             []EventExit `json:"exits"`
-	InheritsExitID    string      `json:"inheritsExitId"`
-	InheritsMeaning   string      `json:"inheritsMeaning"`
-	Optional          bool        `json:"optional"`
-	Impact            string      `json:"impact"`
-	AffectsMainBranch bool        `json:"affectsMainBranch"`
-	Status            string      `json:"status"`
-	Evidence          []Evidence  `json:"evidence"`
-}
-
-type EventExit struct {
-	ID      string `json:"id"`
-	To      string `json:"to"`
-	Meaning string `json:"meaning"`
-}
-
 type EventOutput struct {
-	Events    []EventDraft `json:"events"`
-	Questions []Question   `json:"questions"`
+	EventGroups []EventGroup `json:"eventGroups"`
+	Questions   []Question   `json:"questions"`
+}
+
+type EventGroup struct {
+	ID                  string           `json:"id"`
+	BlueprintID         string           `json:"blueprintId"`
+	Title               string           `json:"title"`
+	Type                string           `json:"type"`
+	Summary             string           `json:"summary"`
+	EntryNodeID         string           `json:"entryNodeId"`
+	Participants        []ParticipantRef `json:"participants"`
+	Nodes               []EventNode      `json:"nodes"`
+	RandomBranches      []RandomBranch   `json:"randomBranches"`
+	SuccessOutcomeText  string           `json:"successOutcomeText"`
+	FailureOutcomeText  string           `json:"failureOutcomeText"`
+	Status              string           `json:"status"`
+	Evidence            []Evidence       `json:"evidence"`
+	AffectsMainBranch   bool             `json:"affectsMainBranch"`
+	SourceBlueprintPath string           `json:"sourceBlueprintPath"`
+}
+
+type ParticipantRef struct {
+	ID       string `json:"id"`
+	Name     string `json:"name"`
+	Role     string `json:"role"`
+	Required bool   `json:"required"`
+}
+
+type EventNode struct {
+	ID             string       `json:"id"`
+	Title          string       `json:"title"`
+	Type           string       `json:"type"`
+	Summary        string       `json:"summary"`
+	PlayerQuestion string       `json:"playerQuestion"`
+	Participants   []string     `json:"participants"`
+	Slots          []EventSlot  `json:"slots"`
+	Outcomes       NodeOutcomes `json:"outcomes"`
+	Optional       bool         `json:"optional"`
+	Impact         string       `json:"impact"`
+	Status         string       `json:"status"`
+	Evidence       []Evidence   `json:"evidence"`
+}
+
+type EventSlot struct {
+	ID                    string          `json:"id"`
+	Purpose               string          `json:"purpose"`
+	Requires              SlotRequirement `json:"requires"`
+	Check                 *EventCheck     `json:"check"`
+	CandidateParticipants []string        `json:"candidateParticipants"`
+	InvalidHint           string          `json:"invalidHint"`
+}
+
+type SlotRequirement struct {
+	Category string   `json:"category"`
+	CardIDs  []string `json:"cardIds"`
+}
+
+type EventCheck struct {
+	Attr       string `json:"attr"`
+	Difficulty int    `json:"difficulty"`
+}
+
+type NodeOutcomes struct {
+	GreatSuccess EventOutcome `json:"greatSuccess"`
+	Success      EventOutcome `json:"success"`
+	Failure      EventOutcome `json:"failure"`
+	GreatFailure EventOutcome `json:"greatFailure"`
+}
+
+type EventOutcome struct {
+	Enabled       bool   `json:"enabled"`
+	NextNodeID    string `json:"nextNodeId"`
+	EffectText    string `json:"effectText"`
+	BranchMeaning string `json:"branchMeaning"`
+}
+
+type RandomBranch struct {
+	ID          string `json:"id"`
+	NodeID      string `json:"nodeId"`
+	Weight      int    `json:"weight"`
+	TriggerText string `json:"triggerText"`
 }
 
 type EventReview struct {
@@ -84,6 +141,7 @@ type GraphView struct {
 
 type GraphNode struct {
 	ID          string `json:"id"`
+	GroupID     string `json:"groupId"`
 	BlueprintID string `json:"blueprintId"`
 	Title       string `json:"title"`
 	Type        string `json:"type"`
@@ -92,9 +150,11 @@ type GraphNode struct {
 }
 
 type GraphEdge struct {
-	From    string `json:"from"`
-	To      string `json:"to"`
-	Meaning string `json:"meaning"`
+	From       string `json:"from"`
+	To         string `json:"to"`
+	Outcome    string `json:"outcome"`
+	Meaning    string `json:"meaning"`
+	EffectText string `json:"effectText"`
 }
 
 type Question struct {

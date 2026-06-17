@@ -14,6 +14,9 @@ func TestEventGraphGoalReadsStage2EventDocuments(t *testing.T) {
 		".storyc/stage2/blueprints/events/",
 		"不是唯一蓝图正文来源",
 		"自闭环事件组",
+		"eventGroups",
+		"greatSuccess、success、failure、greatFailure",
+		"effectText",
 	}
 	for _, want := range wants {
 		if !strings.Contains(prompt, want) {

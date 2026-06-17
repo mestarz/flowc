@@ -68,6 +68,7 @@ type Result struct {
 	Stage2          *stage2.Result
 	Stage3          *stage3.Result
 	FinalArtifact   string
+	EventGroupsPath string
 	EventDraftsPath string
 }
 
@@ -146,8 +147,9 @@ func runControlFlow(ctx context.Context, flow ControlFlow, req Request) (*Result
 				return nil, err
 			}
 			result.Stage3 = stageResult
+			result.EventGroupsPath = stageResult.EventGroupsPath
 			result.EventDraftsPath = stageResult.EventDraftsPath
-			result.FinalArtifact = stageResult.EventDraftsPath
+			result.FinalArtifact = stageResult.EventGroupsPath
 		}
 	}
 	return result, nil

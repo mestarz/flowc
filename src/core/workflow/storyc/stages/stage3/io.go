@@ -18,13 +18,13 @@ func writeFinalOutputs(dirs map[string]string, graph GraphView, output *EventOut
 	if err := writeJSON(filepath.Join(dirs["graph"], "graph_view.json"), graph); err != nil {
 		return err
 	}
-	if err := writeJSON(filepath.Join(dirs["events"], "event_drafts.json"), output.Events); err != nil {
+	if err := writeJSON(filepath.Join(dirs["events"], "event_groups.json"), output.EventGroups); err != nil {
 		return err
 	}
-	if err := os.WriteFile(filepath.Join(dirs["review"], "validation_report.md"), []byte(validationReport(output.Events, review)), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(dirs["review"], "validation_report.md"), []byte(validationReport(output.EventGroups, review)), 0o644); err != nil {
 		return err
 	}
-	if err := os.WriteFile(filepath.Join(dirs["review"], "branch_evidence_report.md"), []byte(branchEvidenceReport(output.Events)), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(dirs["review"], "branch_evidence_report.md"), []byte(branchEvidenceReport(output.EventGroups)), 0o644); err != nil {
 		return err
 	}
 	questions := append([]Question{}, output.Questions...)
@@ -39,8 +39,8 @@ func writeFinalOutputs(dirs map[string]string, graph GraphView, output *EventOut
 }
 
 func normalizeOutput(output *EventOutput, review *EventReview, decisions *[]Decision) {
-	if output.Events == nil {
-		output.Events = []EventDraft{}
+	if output.EventGroups == nil {
+		output.EventGroups = []EventGroup{}
 	}
 	if output.Questions == nil {
 		output.Questions = []Question{}
@@ -94,6 +94,16 @@ func writeYAML(path string, value any) error {
 
 func writeYAMLValue(buffer *bytes.Buffer, value reflect.Value, indent int, key string) {
 	if value.Kind() == reflect.Pointer {
+		if value.IsNil() {
+			prefix := strings.Repeat(" ", indent)
+			if key != "" {
+				buffer.WriteString(prefix)
+				buffer.WriteString(key)
+				buffer.WriteString(":")
+			}
+			buffer.WriteString(" null\n")
+			return
+		}
 		value = value.Elem()
 	}
 	prefix := strings.Repeat(" ", indent)
@@ -183,10 +193,11 @@ func indentIfKey(key string) int {
 	return 0
 }
 
-func validationReport(events []EventDraft, review *EventReview) string {
+func validationReport(groups []EventGroup, review *EventReview) string {
 	var builder strings.Builder
 	builder.WriteString("# Stage 3 Validation Report\n\n")
-	builder.WriteString(fmt.Sprintf("- events: %d\n", len(events)))
+	builder.WriteString(fmt.Sprintf("- eventGroups: %d\n", len(groups)))
+	builder.WriteString(fmt.Sprintf("- eventNodes: %d\n", countEventNodes(groups)))
 	builder.WriteString(fmt.Sprintf("- findings: %d\n", len(review.Findings)))
 	builder.WriteString(fmt.Sprintf("- questions: %d\n\n", len(review.Questions)))
 	for _, finding := range review.Findings {
@@ -203,25 +214,54 @@ func validationReport(events []EventDraft, review *EventReview) string {
 	return builder.String()
 }
 
-func branchEvidenceReport(events []EventDraft) string {
+func branchEvidenceReport(groups []EventGroup) string {
 	var builder strings.Builder
 	builder.WriteString("# Stage 3 Branch Evidence Report\n\n")
-	for _, event := range events {
+	for _, group := range groups {
 		builder.WriteString("## ")
-		builder.WriteString(event.ID)
+		builder.WriteString(group.ID)
 		builder.WriteByte('\n')
 		builder.WriteString("- blueprint: ")
-		builder.WriteString(event.BlueprintID)
+		builder.WriteString(group.BlueprintID)
 		builder.WriteByte('\n')
-		builder.WriteString(fmt.Sprintf("- evidenceCount: %d\n", len(event.Evidence)))
-		if event.InheritsExitID != "" {
-			builder.WriteString("- inheritsExit: ")
-			builder.WriteString(event.InheritsExitID)
+		builder.WriteString(fmt.Sprintf("- evidenceCount: %d\n", len(group.Evidence)))
+		builder.WriteString(fmt.Sprintf("- nodes: %d\n", len(group.Nodes)))
+		builder.WriteString(fmt.Sprintf("- randomBranches: %d\n", len(group.RandomBranches)))
+		for _, node := range group.Nodes {
+			builder.WriteString("  - node: ")
+			builder.WriteString(node.ID)
+			builder.WriteString(" outcomes=")
+			builder.WriteString(enabledOutcomeNames(node.Outcomes))
 			builder.WriteByte('\n')
 		}
 		builder.WriteByte('\n')
 	}
 	return builder.String()
+}
+
+func countEventNodes(groups []EventGroup) int {
+	count := 0
+	for _, group := range groups {
+		count += len(group.Nodes)
+	}
+	return count
+}
+
+func enabledOutcomeNames(outcomes NodeOutcomes) string {
+	names := []string{}
+	if outcomes.GreatSuccess.Enabled {
+		names = append(names, "greatSuccess")
+	}
+	if outcomes.Success.Enabled {
+		names = append(names, "success")
+	}
+	if outcomes.Failure.Enabled {
+		names = append(names, "failure")
+	}
+	if outcomes.GreatFailure.Enabled {
+		names = append(names, "greatFailure")
+	}
+	return strings.Join(names, ",")
 }
 
 func decisionLog(decisions []Decision) string {

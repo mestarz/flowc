@@ -33,7 +33,7 @@ func (a fakeWorkflowAgent) Run(ctx context.Context, req agent.TaskRequest) (*age
 		}
 		return &agent.TaskResult{LastMessage: index + "\n" + event}, os.WriteFile(filepath.Join(req.OutputDir, "events", "BP_001_public_trial.md"), []byte(event), 0o644)
 	case strings.Contains(req.OutputDir, filepath.Join("stage3", "events", "events")):
-		data := `{"events":[{"id":"EV_001","blueprintId":"BP_001","title":"公开审判现场","type":"entry","summary":"玩家进入公开审判。","playerQuestion":"是否介入？","entryFrom":[],"exits":[],"optional":false,"impact":"建立主冲突","affectsMainBranch":true,"status":"ready","evidence":[{"text":"公开审判","source":"blueprint","lines":[1,1],"confidence":"high"}]}],"questions":[]}`
+		data := stage3EventOutputFixture()
 		return &agent.TaskResult{LastMessage: data}, os.WriteFile(filepath.Join(req.OutputDir, "event_output.json"), []byte(data), 0o644)
 	}
 	return &agent.TaskResult{LastMessage: ""}, nil
@@ -67,9 +67,9 @@ func TestRunExecutesStoryControlFlow(t *testing.T) {
 	}
 	assertFileContains(t, result.Stage1.MaterialPackPath, "documents")
 	assertFileContains(t, result.Stage2.NarrativeBlueprintPath, "BP_001")
-	assertFileContains(t, result.Stage3.EventDraftsPath, "EV_001")
-	if result.FinalArtifact != result.Stage3.EventDraftsPath {
-		t.Fatalf("final artifact = %q, want %q", result.FinalArtifact, result.Stage3.EventDraftsPath)
+	assertFileContains(t, result.Stage3.EventGroupsPath, "EG_BP_001")
+	if result.FinalArtifact != result.Stage3.EventGroupsPath {
+		t.Fatalf("final artifact = %q, want %q", result.FinalArtifact, result.Stage3.EventGroupsPath)
 	}
 }
 
@@ -92,10 +92,14 @@ func TestRunStartsFromStage2(t *testing.T) {
 		t.Fatal("stage1 result is not nil")
 	}
 	assertFileContains(t, result.Stage2.NarrativeBlueprintPath, "BP_001")
-	assertFileContains(t, result.Stage3.EventDraftsPath, "EV_001")
+	assertFileContains(t, result.Stage3.EventGroupsPath, "EG_BP_001")
 	if strings.Join(stages, ",") != "stage2,stage3" {
 		t.Fatalf("stages = %#v", stages)
 	}
+}
+
+func stage3EventOutputFixture() string {
+	return `{"eventGroups":[{"id":"EG_BP_001","blueprintId":"BP_001","title":"公开审判事件群","type":"major_event","summary":"玩家进入公开审判。","entryNodeId":"EV_BP_001_01","participants":[{"id":"npc_violetta","name":"薇蕾塔","role":"被审判者","required":true}],"nodes":[{"id":"EV_BP_001_01","title":"公开审判现场","type":"entry","summary":"玩家进入公开审判。","playerQuestion":"是否介入？","participants":["npc_violetta"],"slots":[],"outcomes":{"greatSuccess":{"enabled":true,"nextNodeId":"EV_BP_001_02","effectText":"薇蕾塔更信任玩家。","branchMeaning":"强势介入"},"success":{"enabled":true,"nextNodeId":"EV_BP_001_02","effectText":"审判正常推进。","branchMeaning":"介入成功"},"failure":{"enabled":true,"nextNodeId":"EV_BP_001_02","effectText":"教会开始怀疑玩家。","branchMeaning":"带着代价推进"},"greatFailure":{"enabled":false,"nextNodeId":"","effectText":"本节点不会大失败。","branchMeaning":""}},"optional":false,"impact":"建立主冲突","status":"ready","evidence":[{"text":"公开审判","source":"blueprint","lines":[1,1],"confidence":"high"}]},{"id":"EV_BP_001_02","title":"证据呈现","type":"resolution","summary":"玩家推进证据。","playerQuestion":"如何收束审判？","participants":["npc_violetta"],"slots":[],"outcomes":{"greatSuccess":{"enabled":true,"nextNodeId":"","effectText":"获得额外支持。","branchMeaning":"大成功收束"},"success":{"enabled":true,"nextNodeId":"","effectText":"审判完成。","branchMeaning":"成功收束"},"failure":{"enabled":true,"nextNodeId":"","effectText":"审判完成但留下怀疑。","branchMeaning":"失败收束"},"greatFailure":{"enabled":true,"nextNodeId":"","effectText":"审判完成但关系严重受损。","branchMeaning":"大失败收束"}},"optional":false,"impact":"完成事件群","status":"ready","evidence":[]}],"randomBranches":[{"id":"RB_BP_001_witness","nodeId":"EV_BP_001_02","weight":1,"triggerText":"证人临时动摇。"}],"successOutcomeText":"审判向玩家有利方向推进。","failureOutcomeText":"审判仍推进，但留下关系代价。","status":"ready","evidence":[{"text":"公开审判","source":"blueprint","lines":[1,1],"confidence":"high"}],"affectsMainBranch":true,"sourceBlueprintPath":".storyc/stage2/blueprints/events/BP_001.md"}],"questions":[]}`
 }
 
 func TestRunRejectsInvalidStartStage(t *testing.T) {
