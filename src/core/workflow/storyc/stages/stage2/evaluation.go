@@ -22,6 +22,7 @@ func (e BlueprintEvaluation) BuildPrompt(ctx loop.EvaluationContext) string {
 - 关键结论是否能从 Stage 1 稳定材料中找到证据。
 - 蓝图之间的前后关系是否符合剧情逻辑。
 - 是否忠实于 Stage 1 稳定材料包。
+- 检查证据时只能读取实际存在的材料文件；events/ 目录可能为空，不要根据蓝图标题猜测同名事件文件。
 - 是否错误生成了 Stage 3 事件节点或代码。
 
 请用 Markdown 输出审查结论，并在末尾给出机器可读结果：

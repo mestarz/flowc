@@ -20,6 +20,8 @@ func (e MaterialPackEvaluation) BuildPrompt(ctx loop.EvaluationContext) string {
 - 禁止用 facts、characters、world、events 等顶层字段代替 documents。
 - documents 只能包含 characters/world/events 三类，content 必须是完整 Markdown 文档。
 - 角色、世界设定、故事设定和问题是否可追溯到 evidence。
+- 原始材料中存在具体故事、剧情片段、关键经历或已发生冲突时，是否已提取为 events 文档。
+- events 文档是否写清事件经过、参与者、背景、结果影响、后续线索和 evidence。
 - 是否存在无证据推断、内部冲突或把旧材料覆盖 canon 的问题。
 - 是否错误生成了蓝图、事件或代码。
 

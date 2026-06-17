@@ -1,17 +1,13 @@
 package stage3
 
 import (
-	"fmt"
 	"strings"
 
 	"storyc/core/loop"
 )
 
 // EventGraphGoal 定义 Stage 3 的唯一生成目标。
-type EventGraphGoal struct {
-	Blueprints []Blueprint
-	Graph      BlueprintGraph
-}
+type EventGraphGoal struct{}
 
 func (g EventGraphGoal) Name() string {
 	return "Stage 3 Event Graph"
@@ -26,13 +22,14 @@ func (g EventGraphGoal) BuildPrompt(ctx loop.GoalContext) string {
 	builder.WriteString("- 每个 event 必须包含 id/blueprintId/title/type/summary/playerQuestion/exits/status/evidence。\n")
 	builder.WriteString("- 不修改 Stage 2 蓝图，不生成代码。\n")
 	builder.WriteString("- 额外事件不得破坏主分支。\n\n")
+	builder.WriteString("读取要求：\n")
+	builder.WriteString("- 自行读取 .storyc/stage2/blueprints/narrative_blueprint.md。\n")
+	builder.WriteString("- narrative_blueprint.md 是 Stage 2 的唯一蓝图输入来源。\n")
+	builder.WriteString("- 不读取旧版 .storyc/stage2/mainline_blueprint.yaml、.storyc/stage2/blueprint_graph.json 或 .storyc/stage2/decisions/。\n")
+	builder.WriteString("- 先按蓝图的大事件范围拆分事件节点，再补充玩家问题、分支出口、失败走向和 evidence。\n\n")
 	builder.WriteString("输出目录：")
 	builder.WriteString(ctx.OutputDir)
 	builder.WriteString("\n产物路径：")
 	builder.WriteString(ctx.Artifact.Path)
-	builder.WriteString("\n\n输入摘要：\n")
-	builder.WriteString(fmt.Sprintf("- blueprints: %d\n", len(g.Blueprints)))
-	builder.WriteString(fmt.Sprintf("- graphNodes: %d\n", len(g.Graph.Nodes)))
-	builder.WriteString(fmt.Sprintf("- graphEdges: %d\n", len(g.Graph.Edges)))
 	return builder.String()
 }

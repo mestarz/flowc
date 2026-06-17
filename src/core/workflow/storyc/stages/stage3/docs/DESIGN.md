@@ -18,18 +18,18 @@ loop.go        # Stage 3 workflow 标识和循环决策辅助
 
 Stage 3 由 `storyc --workflow storyc --source <source...>` 控制流在 Stage 2 完成后启动。
 
-读取：
+Agent 按 prompt 读取：
 
 ```text
-.storyc/stage2/mainline_blueprint.yaml
-.storyc/stage2/blueprint_graph.json
-.storyc/stage2/decisions/confirmed_decisions.json
+.storyc/stage2/blueprints/narrative_blueprint.md
 ```
+
+Stage 3 不读取旧版 Stage 2 YAML、JSON 图谱或 decisions 目录。
 
 ## 执行流程
 
 ```text
-读取 Stage 2 蓝图和图谱
+Agent 按 prompt 读取 Stage 2 Markdown 蓝图
   ↓
 调用 loop.Engine
   ↓
@@ -98,6 +98,8 @@ RESULT: failed
 ## 边界约束
 
 - Stage 3 只生成事件草稿和剧情图，不修改 Stage 2 蓝图，不生成代码。
+- Stage 3 Go 编排层不预读 Stage 2 蓝图结构，只在 prompt 中指示 Agent 读取 Stage 2 Markdown 蓝图。
+- Stage 3 不读取 `.storyc/stage2/mainline_blueprint.yaml`、`.storyc/stage2/blueprint_graph.json` 或 `.storyc/stage2/decisions/`。
 - 业务规则写入 `goal.go` 和 `evaluation.go` 的自然语言 Prompt。
 - 稳定结构体保留在 `types.go`。
 - 读写最终产物的必要 IO 保留在 `orchestrator.go` 和 `io.go`。

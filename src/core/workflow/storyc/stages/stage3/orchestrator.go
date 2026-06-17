@@ -32,22 +32,9 @@ func Run(ctx context.Context, req Request) (*Result, error) {
 		return nil, err
 	}
 
-	blueprints, err := readBlueprints(workDir)
-	if err != nil {
-		return nil, err
-	}
-	graph, err := readBlueprintGraph(workDir)
-	if err != nil {
-		return nil, err
-	}
-	decisions, err := readStage2Decisions(workDir)
-	if err != nil {
-		return nil, err
-	}
-
 	engine := loop.Engine{Agent: req.Agent, Model: req.Model, MaxIteration: req.MaxIteration, UserInput: req.UserInput, AskUser: req.Ask}
-	_, err = engine.Run(ctx, loop.RunRequest{
-		Goal:       EventGraphGoal{Blueprints: blueprints, Graph: graph},
+	_, err := engine.Run(ctx, loop.RunRequest{
+		Goal:       EventGraphGoal{},
 		Evaluation: EventGraphEvaluation{},
 		WorkflowID: WorkflowID,
 		Context: loop.GoalContext{
@@ -76,7 +63,7 @@ func Run(ctx context.Context, req Request) (*Result, error) {
 	}
 	review := &EventReview{}
 	graphView := buildGraphView(eventOutput.Events)
-	if err := writeFinalOutputs(dirs, graphView, eventOutput, review, decisions); err != nil {
+	if err := writeFinalOutputs(dirs, graphView, eventOutput, review, nil); err != nil {
 		return nil, err
 	}
 
@@ -111,35 +98,6 @@ func createDirs(dirs map[string]string) error {
 		}
 	}
 	return nil
-}
-
-func readBlueprints(workDir string) ([]Blueprint, error) {
-	path := filepath.Join(workDir, ".storyc", "stage2", "mainline_blueprint.yaml")
-	data, err := os.ReadFile(path)
-	if err != nil {
-		return nil, err
-	}
-	return parseBlueprintsYAML(string(data)), nil
-}
-
-func readBlueprintGraph(workDir string) (BlueprintGraph, error) {
-	path := filepath.Join(workDir, ".storyc", "stage2", "blueprint_graph.json")
-	data, err := os.ReadFile(path)
-	if err != nil {
-		return BlueprintGraph{}, err
-	}
-	var graph BlueprintGraph
-	return graph, json.Unmarshal(data, &graph)
-}
-
-func readStage2Decisions(workDir string) ([]Decision, error) {
-	path := filepath.Join(workDir, ".storyc", "stage2", "decisions", "confirmed_decisions.json")
-	data, err := os.ReadFile(path)
-	if err != nil {
-		return nil, err
-	}
-	var decisions []Decision
-	return decisions, json.Unmarshal(data, &decisions)
 }
 
 func readEventOutputDir(dir string) (*EventOutput, error) {

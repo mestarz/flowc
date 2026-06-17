@@ -17,8 +17,12 @@ func TestBlueprintGoalIncludesStyleReference(t *testing.T) {
 		"scope 描述大事件范围",
 		"failureBranches",
 		"stage3Guidance",
+		"narrative_blueprint.md",
+		"events/ 中的故事设定为主轴",
 		".storyc/stage1/material_pack/story_material_pack.json",
 		".storyc/stage1/material_pack/characters/",
+		"events/ 目录可能为空",
+		"不要根据蓝图标题猜测",
 		"不要读取 Stage 1 的审计或过程产物",
 	}
 	for _, want := range wants {

@@ -20,24 +20,19 @@ func (a fakeAgent) Run(ctx context.Context, req agent.TaskRequest) (*agent.TaskR
 	if strings.Contains(req.Prompt, "请基于 Goal、审查结果和历史轮次决定下一步循环动作") {
 		return &agent.TaskResult{LastMessage: "DECISION: done"}, nil
 	}
-	data := `{
-		"blueprints": [{
-			"id": "BP_001",
-			"title": "公开审判",
-			"type": "mainline",
-			"entry": {"from": []},
-			"purpose": "建立主冲突",
-			"coreConflict": "净化审判",
-			"mustReveal": ["薇蕾塔"],
-			"mustNotReveal": [],
-			"inputs": {"requiredFacts": ["fact_1"]},
-			"exits": [],
-			"status": "ready",
-			"evidence": [{"text":"薇蕾塔不是普通求救者","source":"source.md","lines":[1,1],"confidence":"high"}]
-		}],
-		"questions": []
-	}`
-	return &agent.TaskResult{LastMessage: data}, os.WriteFile(filepath.Join(req.OutputDir, "blueprint_output.json"), []byte(data), 0o644)
+	data := `# Narrative Blueprint
+
+id: BP_001
+title: 公开审判
+type: major_event
+scope:
+  summary: 玩家第一次面对公开审判。
+coreConflict: 净化审判
+evidence:
+  - source: source.md
+    note: 薇蕾塔不是普通求救者
+`
+	return &agent.TaskResult{LastMessage: data}, os.WriteFile(filepath.Join(req.OutputDir, "narrative_blueprint.md"), []byte(data), 0o644)
 }
 
 func (a fakeAgent) Status(ctx context.Context, req agent.StatusRequest) (*agent.AgentStatus, error) {
@@ -57,9 +52,7 @@ func TestRunWritesStage2Outputs(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	assertFileContains(t, result.MainlineBlueprintPath, `BP_001`)
-	assertFileContains(t, result.BlueprintGraphPath, `"nodes"`)
-	assertFileContains(t, result.EvidenceReportPath, `evidenceCount: 1`)
+	assertFileContains(t, result.NarrativeBlueprintPath, `BP_001`)
 	assertFileContains(t, filepath.Join(dir, ".storyc", "runs", WorkflowID, "round_001", "loop_decision.md"), `DECISION: done`)
 }
 

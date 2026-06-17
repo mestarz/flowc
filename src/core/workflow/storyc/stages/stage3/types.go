@@ -33,56 +33,6 @@ type Evidence struct {
 	Confidence string `json:"confidence"`
 }
 
-type Blueprint struct {
-	ID            string          `json:"id"`
-	Title         string          `json:"title"`
-	Type          string          `json:"type"`
-	Entry         BlueprintEntry  `json:"entry"`
-	Purpose       string          `json:"purpose"`
-	CoreConflict  string          `json:"coreConflict"`
-	MustReveal    []string        `json:"mustReveal"`
-	MustNotReveal []string        `json:"mustNotReveal"`
-	Inputs        BlueprintInput  `json:"inputs"`
-	Exits         []BlueprintExit `json:"exits"`
-	Status        string          `json:"status"`
-	Evidence      []Evidence      `json:"evidence"`
-}
-
-type BlueprintEntry struct {
-	From []string `json:"from"`
-}
-
-type BlueprintInput struct {
-	RequiredFacts []string `json:"requiredFacts"`
-}
-
-type BlueprintExit struct {
-	ID          string `json:"id"`
-	To          string `json:"to"`
-	Meaning     string `json:"meaning"`
-	Condition   string `json:"condition"`
-	BlocksStory bool   `json:"blocksStory"`
-}
-
-type BlueprintGraph struct {
-	Nodes []BlueprintGraphNode `json:"nodes"`
-	Edges []BlueprintGraphEdge `json:"edges"`
-}
-
-type BlueprintGraphNode struct {
-	ID     string `json:"id"`
-	Title  string `json:"title"`
-	Status string `json:"status"`
-}
-
-type BlueprintGraphEdge struct {
-	From      string `json:"from"`
-	To        string `json:"to"`
-	ExitID    string `json:"exitId"`
-	Meaning   string `json:"meaning"`
-	Condition string `json:"condition"`
-}
-
 type EventDraft struct {
 	ID                string      `json:"id"`
 	BlueprintID       string      `json:"blueprintId"`

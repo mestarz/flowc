@@ -42,9 +42,7 @@ Stage2 Goal Agent 写入蓝图文档
   ↓
 Stage2 Evaluation 输出 RESULT
   ↓
-读取蓝图产物
-  ↓
-生成蓝图图谱和稳定 Stage 2 产物
+确认 narrative_blueprint.md 已写入
 ```
 
 Stage 2 不再维护独立蓝图 Agent、本地模拟 Agent 和单独 review Agent。Agent 只需要围绕单一目标生成最终蓝图输出。
@@ -66,6 +64,8 @@ Loop Engine 写入：
 
 生成 Agent 输出 Narrative Blueprint 文档。蓝图文档描述大事件范围、参与者、核心冲突、必出内容、禁出内容、成功和失败走向，以及 Stage 3 拆分事件节点时需要遵守的剧情约束。
 
+蓝图生成以 `events/` 中的故事设定为主轴；`characters/` 用于校准角色性格、人物背景和角色动机，`world/` 用于校准世界规则和事件背景。`events/` 可以为空，此时 Agent 从 characters/world 文档中的相关剧情、关键经历和已发生冲突抽象蓝图，但不得猜测 events 目录下存在同名文件。
+
 蓝图具体内容样式由 `goal.go` 中的自然语言参考样式约束，不在 Stage 2 新增独立结构定义。Evaluation 检查蓝图是否描述大事件范围、是否有清晰分支和证据链、是否可供 Stage 3 拆分事件节点。
 
 Evaluation 输出 Markdown，并保留最小机器标记：
@@ -80,14 +80,7 @@ RESULT: failed
 ## 稳定产物
 
 ```text
-.storyc/stage2/mainline_blueprint.yaml
-.storyc/stage2/blueprint_graph.json
-.storyc/stage2/evidence_report.md
-.storyc/stage2/reasoning_validation_report.md
-.storyc/stage2/questions/open_questions.json
-.storyc/stage2/decisions/confirmed_decisions.json
-.storyc/stage2/decisions/decision_log.md
-.storyc/stage2/blueprints/*.yaml
+.storyc/stage2/blueprints/narrative_blueprint.md
 ```
 
 ## 边界约束
@@ -95,6 +88,7 @@ RESULT: failed
 - Stage 2 只生成大粒度蓝图，不生成 Stage 3 事件节点或代码。
 - Stage 2 Go 编排层不预读 Stage 1 产物，只在 prompt 中指示 Agent 读取 Stage 1 稳定材料产物。
 - Stage 2 Agent 不读取 Stage 1 审计或过程产物。
+- Stage 2 不输出 `blueprint_output.json`、`mainline_blueprint.yaml` 或 `blueprint_graph.json`。
 - 业务规则写入 `goal.go` 和 `evaluation.go` 的自然语言 Prompt。
-- 稳定结构体保留在 `types.go`。
-- 读写最终产物的必要 IO 保留在 `orchestrator.go` 和 `io.go`。
+- 稳定结果路径保留在 `types.go`。
+- 读写最终产物的必要 IO 保留在 `orchestrator.go`。

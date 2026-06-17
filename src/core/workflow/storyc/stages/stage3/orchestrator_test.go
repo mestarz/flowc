@@ -66,47 +66,27 @@ func TestRunWritesStage3Outputs(t *testing.T) {
 
 func writeStage2Fixture(t *testing.T, dir string) {
 	t.Helper()
-	stageDir := filepath.Join(dir, ".storyc", "stage2")
-	decisionDir := filepath.Join(stageDir, "decisions")
-	if err := os.MkdirAll(decisionDir, 0o755); err != nil {
+	blueprintDir := filepath.Join(dir, ".storyc", "stage2", "blueprints")
+	if err := os.MkdirAll(blueprintDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(stageDir, "mainline_blueprint.yaml"), []byte(stage2BlueprintFixture()), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(stageDir, "blueprint_graph.json"), []byte(`{"nodes":[{"id":"BP_001","title":"公开审判","status":"ready"}],"edges":[]}`), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(decisionDir, "confirmed_decisions.json"), []byte("[]\n"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(blueprintDir, "narrative_blueprint.md"), []byte(stage2BlueprintFixture()), 0o644); err != nil {
 		t.Fatal(err)
 	}
 }
 
 func stage2BlueprintFixture() string {
-	return `-
-  id: "BP_001"
-  title: "公开审判"
-  type: "mainline"
-  entry:
-    from: []
-  purpose: "建立主冲突"
-  coreConflict: "净化审判"
-  mustReveal:
-    - "薇蕾塔"
-  mustNotReveal: []
-  inputs:
-    requiredFacts:
-      - "fact_1"
-  exits: []
-  status: "ready"
-  evidence:
-    -
-      text: "公开审判"
-      source: "source.md"
-      lines:
-        - 1
-        - 1
-      confidence: "high"
+	return `# Narrative Blueprint
+
+id: BP_001
+title: 公开审判
+type: major_event
+scope:
+  summary: 玩家第一次面对公开审判。
+coreConflict: 净化审判
+evidence:
+  - source: source.md
+    note: 公开审判
 `
 }
 

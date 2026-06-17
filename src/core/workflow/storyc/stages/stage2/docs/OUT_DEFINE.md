@@ -12,7 +12,13 @@ Stage 2 的输出用于给 Stage 3 拆分事件节点提供核心参考。一个
 
 Goal Agent 应输出蓝图文档，不输出 JSON。
 
-当前文件名和目录结构后续仍会调整；本文件只定义蓝图内容语义，不锁定最终产物路径。
+当前稳定产物路径：
+
+```text
+.storyc/stage2/blueprints/narrative_blueprint.md
+```
+
+蓝图生成以 Stage 1 `events/` 故事设定为主轴，同时读取 `characters/` 校准角色性格和人物背景，读取 `world/` 校准世界规则和事件背景。`events/` 为空时，可以从 characters/world 中的相关剧情、关键经历和已发生冲突抽象蓝图，但不能猜测 events 目录下存在同名文件。
 
 ## 蓝图事件
 

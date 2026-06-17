@@ -74,7 +74,7 @@ Stage 2 的目标由 `storyc` 控制流内置：基于 Stage 1 材料包生成�
 .storyc/stage3/events/event_drafts.json
 ```
 
-`--start-stage` 用于从已有产物续跑。`stage2` 会让 Agent 按 prompt 读取 `.storyc/stage1/material_pack/` 稳定材料产物继续执行 Stage 2 和 Stage 3；`stage3` 会读取 `.storyc/stage2/` 产物只执行 Stage 3。
+`--start-stage` 用于从已有产物续跑。`stage2` 会让 Agent 按 prompt 读取 `.storyc/stage1/material_pack/` 稳定材料产物继续执行 Stage 2 和 Stage 3；`stage3` 会让 Agent 按 prompt 读取 `.storyc/stage2/blueprints/narrative_blueprint.md` 只执行 Stage 3。
 
 ### Stage 1：材料包产物
 
@@ -98,10 +98,7 @@ Stage 2 的目标由 `storyc` 控制流内置：基于 Stage 1 材料包生成�
 稳定产物主要写入：
 
 ```text
-.storyc/stage2/mainline_blueprint.yaml
-.storyc/stage2/blueprint_graph.json
-.storyc/stage2/evidence_report.md
-.storyc/stage2/reasoning_validation_report.md
+.storyc/stage2/blueprints/narrative_blueprint.md
 ```
 
 ### Stage 3：事件产物
