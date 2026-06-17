@@ -22,6 +22,7 @@ func (e MaterialPackEvaluation) BuildPrompt(ctx loop.EvaluationContext) string {
 - 角色、世界设定、故事设定和问题是否可追溯到 evidence。
 - 原始材料中存在具体故事、剧情片段、关键经历或已发生冲突时，是否已提取为 events 文档。
 - events 文档是否写清事件经过、参与者、背景、结果影响、后续线索和 evidence。
+- 原始材料中存在两个以上事件时，是否输出 events/event_timeline.md，并区分大致时间顺序、必然先后关系、可并行/可错开的事件和顺序待确认项。
 - 是否存在无证据推断、内部冲突或把旧材料覆盖 canon 的问题。
 - 是否错误生成了蓝图、事件或代码。
 
@@ -35,6 +36,7 @@ RESULT: pass 或 RESULT: needs_revision 或 RESULT: ask_user 或 RESULT: failed
 func (e MaterialPackEvaluation) Metrics() []loop.ValidationMetric {
 	return []loop.ValidationMetric{
 		{Name: "证据链", Description: "关键材料均保留来源证据"},
+		{Name: "事件时间线", Description: "多个事件时输出 event_timeline.md 并区分必然先后、可浮动和待确认顺序"},
 		{Name: "边界", Description: "只产出 Stage 1 材料包"},
 	}
 }

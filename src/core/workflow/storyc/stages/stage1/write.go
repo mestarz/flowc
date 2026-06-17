@@ -85,6 +85,7 @@ func materialPackReadme(pack StoryMaterialPack) string {
 	builder.WriteString("- [characters/](characters/)：人物角色材料汇总\n")
 	builder.WriteString("- [world/](world/)：世界背景与设定汇总\n")
 	builder.WriteString("- [events/](events/)：具体故事、剧情片段与关键经历汇总\n")
+	builder.WriteString("- [events/event_timeline.md](events/event_timeline.md)：事件大致时间顺序、必然先后关系与可浮动关系\n")
 	builder.WriteString("- [evidence/coverage_report.md](evidence/coverage_report.md)：证据覆盖报告\n")
 	builder.WriteString("- [evidence/evidence_index.json](evidence/evidence_index.json)：机器可读证据索引\n\n")
 	builder.WriteString("## 生成范围\n\n")
@@ -111,6 +112,7 @@ func materialPackManifest(pack StoryMaterialPack) map[string]any {
 			"characters/",
 			"world/",
 			"events/",
+			"events/event_timeline.md",
 			"evidence/evidence_index.json",
 		},
 	}

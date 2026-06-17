@@ -20,6 +20,7 @@ func (e BlueprintEvaluation) BuildPrompt(ctx loop.EvaluationContext) string {
 - 每个蓝图事件是否写清参与者、核心冲突、必出内容、禁出内容、成功/部分成功/失败走向。
 - 每个蓝图事件是否写清事件关联：发生在什么事件之后、触发条件是什么；独立浮动事件是否明确标记 floating_event 并写清可插入条件。
 - 事件之间的前后关系是否清晰，是否存在循环依赖、跳跃、缺少前置条件、同一结果指向矛盾等问题。
+- 如果 Stage 1 存在 events/event_timeline.md，蓝图是否尊重其中的必然先后关系，并保留可并行/可错开事件的浮动空间。
 - 单个事件文档是否完备：scope、entry、participants、coreConflict、mustReveal、mustNotReveal、mustHappen、mustNotHappen、successCriteria、failureBranches、stage3Guidance、evidence 是否缺失关键信息。
 - 文档语言是否符合逻辑：是否存在自相矛盾、因果不成立、时间顺序不可能、角色行为不符合已知设定、概念前后用词不一致的问题。
 - failureBranches 是否描述失败原因和后续影响，而不是只写出口。
@@ -39,6 +40,7 @@ func (e BlueprintEvaluation) Metrics() []loop.ValidationMetric {
 	return []loop.ValidationMetric{
 		{Name: "文档拆分", Description: "总览只做索引，每个蓝图事件都有独立 Markdown 文档"},
 		{Name: "事件关联", Description: "事件前置关系、触发条件和浮动事件插入条件表达清晰且无矛盾"},
+		{Name: "时间线继承", Description: "尊重 Stage 1 event_timeline.md 的必然先后与可浮动关系"},
 		{Name: "事件完备", Description: "每个事件的大事件范围、参与者、冲突、必出禁出和分支走向完整"},
 		{Name: "逻辑语言", Description: "文档语言没有自相矛盾、因果不成立或时间顺序错误"},
 		{Name: "证据链", Description: "蓝图关键结论可追溯到 Stage 1 稳定材料"},

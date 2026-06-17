@@ -77,6 +77,7 @@ JSON 顶层结构：
 - `category` 只能是 `characters`、`world` 或 `events`。
 - `content` 必须是完整 Markdown 文档，以一级标题开头。
 - `events` 用于收集具体故事、剧情片段、关键经历和已发生冲突，供 Stage 2 生成蓝图参考。
+- 当存在两个以上事件时，`events` 中必须包含 `event_timeline.md`，用于描述原始材料中的大致时间顺序、必然先后关系、可并行/可错开事件和顺序待确认项。
 - 非 characters/world/events 的输入只能作为 evidence 来源，不生成最终材料文档。
 
 ## 稳定产物
@@ -96,6 +97,7 @@ JSON 顶层结构：
     *.md
   events/
     *.md
+    event_timeline.md
   evidence/
     evidence_index.json
     coverage_report.md

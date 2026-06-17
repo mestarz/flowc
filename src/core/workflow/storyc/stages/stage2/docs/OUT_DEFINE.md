@@ -18,7 +18,7 @@ Goal Agent 应输出蓝图文档，不输出 JSON。
 .storyc/stage2/blueprints/narrative_blueprint.md
 ```
 
-蓝图生成以 Stage 1 `events/` 故事设定为主轴，同时读取 `characters/` 校准角色性格和人物背景，读取 `world/` 校准世界规则和事件背景。`events/` 为空时，可以从 characters/world 中的相关剧情、关键经历和已发生冲突抽象蓝图，但不能猜测 events 目录下存在同名文件。
+蓝图生成以 Stage 1 `events/` 故事设定为主轴，同时读取 `characters/` 校准角色性格和人物背景，读取 `world/` 校准世界规则和事件背景。若存在 `events/event_timeline.md`，应优先读取它来判断事件必然先后、可并行/可错开关系和顺序待确认项。`events/` 为空时，可以从 characters/world 中的相关剧情、关键经历和已发生冲突抽象蓝图，但不能猜测 events 目录下存在同名文件。
 
 ## 蓝图事件
 
@@ -121,6 +121,7 @@ evidence:
 - `title` 是蓝图事件名称。
 - `type` 表示蓝图事件类型，例如 `major_event`、`transition`、`climax`。
 - `entry.from` 描述前置蓝图事件。
+- `entry.timeline` 应继承 Stage 1 `events/event_timeline.md` 中可证明的时间关系；可并行或可错开的事件应标为 floating 或写清插入条件。
 - `scope` 描述这个大事件覆盖的剧情范围，不写成具体事件节点。
 - `purpose` 描述该蓝图在主线中的叙事功能。
 - `coreConflict` 描述该大事件的核心冲突。
@@ -145,3 +146,4 @@ Stage 2 Evaluation 需要检查：
 - Stage 3 拆分指导是否可执行。
 - 关键结论是否能回到 Stage 1 材料中找到证据。
 - 蓝图之间的前后关系是否符合剧情逻辑。
+- 若存在 Stage 1 `events/event_timeline.md`，是否尊重其中的必然先后关系，并保留可浮动事件的插入空间。
