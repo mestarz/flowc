@@ -76,7 +76,7 @@ func TestEngineDoneByLoopDecision(t *testing.T) {
 	}.Run(context.Background(), RunRequest{
 		Goal:       testGoal{},
 		Evaluation: testEvaluation{},
-		Context:    GoalContext{WorkDir: dir, OutputDir: t.TempDir()},
+		Context:    GoalContext{WorkDir: dir, OutputDir: t.TempDir(), RunID: "run_test"},
 		WorkflowID: "test_workflow",
 	})
 	if err != nil {
@@ -93,6 +93,22 @@ func TestEngineDoneByLoopDecision(t *testing.T) {
 	}
 	if len(decider.prompts) != 1 {
 		t.Fatalf("decision prompts = %d, want 1", len(decider.prompts))
+	}
+	for _, check := range []struct {
+		name   string
+		prompt string
+		want   string
+	}{
+		{name: "goal run id", prompt: writer.prompts[0], want: "本次程序执行 run_id：run_test"},
+		{name: "goal workflow", prompt: writer.prompts[0], want: "当前 workflow_id：test_workflow"},
+		{name: "goal record", prompt: writer.prompts[0], want: "test_workflow_round_001_goal.md"},
+		{name: "evaluation record", prompt: reviewer.prompts[0], want: "test_workflow_round_001_evaluation.md"},
+		{name: "decision record", prompt: decider.prompts[0], want: "test_workflow_round_001_decision.md"},
+		{name: "record instruction", prompt: writer.prompts[0], want: "当前 Agent 执行结束前"},
+	} {
+		if !strings.Contains(check.prompt, check.want) {
+			t.Fatalf("%s prompt missing %q:\n%s", check.name, check.want, check.prompt)
+		}
 	}
 	assertFileContains(t, filepath.Join(dir, ".storyc", "runs", "test_workflow", "round_001", "goal.md"), "生成产物")
 	assertFileContains(t, filepath.Join(dir, ".storyc", "runs", "test_workflow", "round_001", "draft.md"), "draft")

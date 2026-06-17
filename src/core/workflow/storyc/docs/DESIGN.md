@@ -51,6 +51,7 @@ workflow 负责：
 - 为每个 Stage 按名称创建 Agent。
 - 串行执行 Stage 1、Stage 2、Stage 3。
 - 支持从 `stage1`、`stage2`、`stage3` 中任一阶段开始执行。
+- 为一次 storyc 程序执行生成共享 `run_id`，并传递给所有 Stage 和 Agent。
 - 返回最终事件草稿路径。
 
 Stage 负责：
@@ -92,4 +93,7 @@ src/core/workflow/storyc/
 .storyc/stage2/
 .storyc/stage3/
 .storyc/runs/
+.storyc/agent_records/<run_id>/
 ```
+
+`.storyc/agent_records/<run_id>/` 存放同一次程序执行中各 Agent 写入的简短 Markdown 执行记录。记录文件用于追溯执行上下文，不替代正式产物，不参与业务材料解析。

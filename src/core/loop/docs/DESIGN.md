@@ -18,6 +18,8 @@
 继续生成 / 重新生成 / 询问开发者 / 完成
 ```
 
+每次 Agent 执行的 prompt 都会包含当前 `run_id`、`workflow_id`、Agent 角色和执行记录文件路径。Agent 在完成任务前需要写入一份简短 Markdown 执行记录，便于后续 Agent 追溯同一次程序执行中的上下文。
+
 Stage1、Stage2、Stage3 不应该各自实现一套生成、审查、循环逻辑，而是只提供自己的目标描述、输入材料、输出目录和提示词约束。
 
 ---
@@ -96,6 +98,9 @@ Goal 由业务层实现，Loop Engine 只负责执行，不关心具体领域或
 - 工程目录：{{PROJECT_DIR}}
 - 工作目录：{{WORK_DIR}}
 - 输出目录：{{OUTPUT_DIR}}
+- 本次程序执行 run_id：{{RUN_ID}}
+- 当前 workflow_id：{{WORKFLOW_ID}}
+- 当前 Agent 执行记录文件：{{AGENT_RECORD_PATH}}
 
 产物要求：
 - 产物路径：{{ARTIFACT_PATH}}
@@ -109,6 +114,14 @@ Goal 由业务层实现，Loop Engine 只负责执行，不关心具体领域或
 - 保留必要证据链与来源信息
 - 通过后续验证
 ```
+
+执行记录路径由 Loop Engine 注入，默认位于：
+
+```text
+.storyc/agent_records/<run_id>/<workflow_id>_round_<NNN>_<role>.md
+```
+
+执行记录是追溯辅助材料，不替代正式阶段产物，也不作为业务素材来源。
 
 因此，无论是材料整理、知识提取、蓝图生成、节点拆分还是代码生成，都可以通过实现不同 Goal 接入同一套循环机制。
 

@@ -65,6 +65,9 @@ func TestRunExecutesStoryControlFlow(t *testing.T) {
 	if result.Flow.ID != WorkflowID {
 		t.Fatalf("flow id = %q, want %q", result.Flow.ID, WorkflowID)
 	}
+	if result.RunID == "" {
+		t.Fatal("run id is empty")
+	}
 	assertFileContains(t, result.Stage1.MaterialPackPath, "documents")
 	assertFileContains(t, result.Stage2.NarrativeBlueprintPath, "BP_001")
 	assertFileContains(t, result.Stage3.EventGroupsPath, "EG_BP_001")
@@ -80,6 +83,7 @@ func TestRunStartsFromStage2(t *testing.T) {
 	result, err := Run(context.Background(), Request{
 		WorkDir:    dir,
 		StartStage: StageBlueprint,
+		RunID:      "run_shared",
 		NewAgent: func(stage string) agent.Agent {
 			stages = append(stages, stage)
 			return fakeWorkflowAgent{}
@@ -90,6 +94,9 @@ func TestRunStartsFromStage2(t *testing.T) {
 	}
 	if result.Stage1 != nil {
 		t.Fatal("stage1 result is not nil")
+	}
+	if result.RunID != "run_shared" {
+		t.Fatalf("run id = %q, want run_shared", result.RunID)
 	}
 	assertFileContains(t, result.Stage2.NarrativeBlueprintPath, "BP_001")
 	assertFileContains(t, result.Stage3.EventGroupsPath, "EG_BP_001")

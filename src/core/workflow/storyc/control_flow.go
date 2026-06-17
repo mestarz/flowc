@@ -54,6 +54,7 @@ type Request struct {
 	WorkDir      string
 	Sources      []string
 	StartStage   StageID
+	RunID        string
 	NewAgent     AgentFactory
 	Model        string
 	MaxIteration int
@@ -64,6 +65,7 @@ type Request struct {
 // Result 返回 storyc 控制流的阶段产物路径。
 type Result struct {
 	Flow            ControlFlow
+	RunID           string
 	Stage1          *stage1.Result
 	Stage2          *stage2.Result
 	Stage3          *stage3.Result
@@ -95,6 +97,11 @@ func runControlFlow(ctx context.Context, flow ControlFlow, req Request) (*Result
 	}
 
 	result := &Result{Flow: flow}
+	runID := req.RunID
+	if runID == "" {
+		runID = loop.NewRunID()
+	}
+	result.RunID = runID
 	started := false
 	for _, stage := range flow.Stages {
 		if stage == startStage {
@@ -108,6 +115,7 @@ func runControlFlow(ctx context.Context, flow ControlFlow, req Request) (*Result
 			stageResult, err := stage1.Run(ctx, stage1.Request{
 				WorkDir: workDir,
 				Sources: req.Sources,
+				RunID:   runID,
 				NewAgent: func(role string) agent.Agent {
 					return req.NewAgent(stage1AgentName(role))
 				},
@@ -124,6 +132,7 @@ func runControlFlow(ctx context.Context, flow ControlFlow, req Request) (*Result
 			stageResult, err := stage2.Run(ctx, stage2.Request{
 				WorkDir:      workDir,
 				Goal:         defaultBlueprintGoal,
+				RunID:        runID,
 				Agent:        req.NewAgent(string(stage)),
 				Model:        req.Model,
 				MaxIteration: req.MaxIteration,
@@ -137,6 +146,7 @@ func runControlFlow(ctx context.Context, flow ControlFlow, req Request) (*Result
 		case StageEventDraft:
 			stageResult, err := stage3.Run(ctx, stage3.Request{
 				WorkDir:      workDir,
+				RunID:        runID,
 				Agent:        req.NewAgent(string(stage)),
 				Model:        req.Model,
 				MaxIteration: req.MaxIteration,

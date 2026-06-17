@@ -8,6 +8,7 @@ import (
 // Request 描述一次 Stage 3 事件草稿生成任务。
 type Request struct {
 	WorkDir      string
+	RunID        string
 	Agent        agent.Agent
 	Model        string
 	MaxIteration int

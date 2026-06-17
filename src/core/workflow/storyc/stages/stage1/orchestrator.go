@@ -66,6 +66,7 @@ func Run(ctx context.Context, req Request) (*Result, error) {
 			ProjectDir: workDir,
 			WorkDir:    workDir,
 			OutputDir:  dirs["agent"],
+			RunID:      req.RunID,
 			Artifact: loop.ArtifactSpec{
 				Path:   filepath.Join(dirs["agent"], "story_material_pack.json"),
 				Format: "json",
@@ -177,6 +178,7 @@ func runChunk(ctx context.Context, req Request, workDir string, dirs map[string]
 			ProjectDir: workDir,
 			WorkDir:    workDir,
 			OutputDir:  filepath.Join(dirs["chunks"], chunk.ID),
+			RunID:      req.RunID,
 			Artifact: loop.ArtifactSpec{
 				Path:   chunk.OutputPath,
 				Format: "json",

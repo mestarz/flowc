@@ -41,6 +41,7 @@ func Run(ctx context.Context, req Request) (*Result, error) {
 			ProjectDir: workDir,
 			WorkDir:    workDir,
 			OutputDir:  dirs["blueprints"],
+			RunID:      req.RunID,
 			Artifact: loop.ArtifactSpec{
 				Path:   artifactPath,
 				Format: "markdown",

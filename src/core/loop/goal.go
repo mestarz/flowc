@@ -12,6 +12,12 @@ type GoalContext struct {
 	WorkDir    string
 	OutputDir  string
 	Artifact   ArtifactSpec
+	RunID      string
+
+	AgentRecordDir  string
+	AgentRecordPath string
+	AgentRole       string
+	WorkflowID      string
 
 	Inputs             []InputSpec
 	Constraints        []string

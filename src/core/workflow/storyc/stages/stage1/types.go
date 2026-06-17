@@ -12,6 +12,7 @@ type AgentFactory func(role string) agent.Agent
 type Request struct {
 	WorkDir          string
 	Sources          []string
+	RunID            string
 	Agent            agent.Agent
 	NewAgent         AgentFactory
 	Model            string

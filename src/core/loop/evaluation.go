@@ -20,6 +20,12 @@ type EvaluationContext struct {
 	WorkDir    string
 	OutputDir  string
 	Artifact   ArtifactSpec
+	RunID      string
+
+	AgentRecordDir  string
+	AgentRecordPath string
+	AgentRole       string
+	WorkflowID      string
 
 	DraftResult *agent.TaskResult
 	History     []Iteration

@@ -9,6 +9,7 @@ import (
 type Request struct {
 	WorkDir      string
 	Goal         string
+	RunID        string
 	Agent        agent.Agent
 	Model        string
 	MaxIteration int

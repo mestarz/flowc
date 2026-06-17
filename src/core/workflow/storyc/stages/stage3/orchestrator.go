@@ -41,6 +41,7 @@ func Run(ctx context.Context, req Request) (*Result, error) {
 			ProjectDir: workDir,
 			WorkDir:    workDir,
 			OutputDir:  dirs["events_files"],
+			RunID:      req.RunID,
 			Artifact: loop.ArtifactSpec{
 				Path:   filepath.Join(dirs["events_files"], "event_output.json"),
 				Format: "json",
