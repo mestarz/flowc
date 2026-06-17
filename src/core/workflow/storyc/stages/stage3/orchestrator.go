@@ -123,13 +123,14 @@ func buildGraphView(groups []EventGroup) GraphView {
 	for _, group := range groups {
 		for _, node := range group.Nodes {
 			view.Nodes = append(view.Nodes, GraphNode{
-				ID:          node.ID,
-				GroupID:     group.ID,
-				BlueprintID: group.BlueprintID,
-				Title:       node.Title,
-				Type:        node.Type,
-				Optional:    node.Optional,
-				Status:      node.Status,
+				ID:                node.ID,
+				GroupID:           group.ID,
+				BlueprintID:       group.BlueprintID,
+				Title:             node.Title,
+				Type:              node.Type,
+				Optional:          node.Optional,
+				Status:            node.Status,
+				TriggerConditions: mergeCardConditions(group.TriggerConditions, node.TriggerConditions),
 			})
 			appendOutcomeEdge(&view, node.ID, "greatSuccess", node.Outcomes.GreatSuccess)
 			appendOutcomeEdge(&view, node.ID, "success", node.Outcomes.Success)
@@ -145,10 +146,16 @@ func appendOutcomeEdge(view *GraphView, from string, outcomeName string, outcome
 		return
 	}
 	view.Edges = append(view.Edges, GraphEdge{
-		From:       from,
-		To:         outcome.NextNodeID,
-		Outcome:    outcomeName,
-		Meaning:    outcome.BranchMeaning,
-		EffectText: outcome.EffectText,
+		From:        from,
+		To:          outcome.NextNodeID,
+		Outcome:     outcomeName,
+		Meaning:     outcome.BranchMeaning,
+		EffectText:  outcome.EffectText,
+		CardEffects: outcome.CardEffects,
 	})
+}
+
+func mergeCardConditions(groupConditions []CardCondition, nodeConditions []CardCondition) []CardCondition {
+	conditions := append([]CardCondition{}, groupConditions...)
+	return append(conditions, nodeConditions...)
 }

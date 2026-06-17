@@ -17,6 +17,12 @@ func TestEventGraphGoalReadsStage2EventDocuments(t *testing.T) {
 		"eventGroups",
 		"greatSuccess、success、failure、greatFailure",
 		"effectText",
+		"content",
+		"200 到 300 字",
+		"triggerConditions",
+		"cardEffects",
+		"required=true",
+		"candidateParticipants",
 	}
 	for _, want := range wants {
 		if !strings.Contains(prompt, want) {

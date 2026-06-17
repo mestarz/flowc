@@ -78,6 +78,7 @@ EventGroup
   blueprintId
   title
   entryNodeId
+  triggerConditions
   participants
   nodes
   randomBranches
@@ -88,6 +89,9 @@ EventGroup
 EventNode
   id
   title
+  summary
+  content
+  triggerConditions
   participants
   slots
   outcomes
@@ -100,7 +104,13 @@ NodeOutcomes
   greatFailure
 ```
 
+`summary` 是图谱速览用的一句短摘要。`content` 是事件正文素材，单个节点应写 200 到 300 字左右，具体描述场景、人物动作、现场气氛、冲突推进和可供后续对白、过场动画扩展的细节。
+
+`slots` 用 `required` 区分必选参与和可选参与。固定角色用 `requires.cardIds` 指定，不固定角色用 `requires.category` 和 `candidateParticipants` 描述可替换候选。
+
 `outcomes` 固定包含大成功、成功、失败、大失败四档。不适用于当前节点的结果必须保留字段并设置 `enabled=false`。必定推进的节点允许四档结果指向同一个 `nextNodeId`，差异通过 `effectText` 描述人物状态、好感、忠诚、资源或线索变化。
+
+`triggerConditions` 和 `cardEffects` 用于事件群之间的非线性桥接。事件结果可以生成、增加、消耗或移除中间卡牌；后续事件群可以通过卡牌存在或数量阈值触发，例如“教会怀疑”累积到一定数量后触发反制事件。
 
 Stage 3 不提前定义数值系统。忠诚、好感、资源、状态变化先以 `effectText` 文本表达，后续导出 Lua 或数值系统阶段再转换为具体字段。
 
@@ -132,6 +142,9 @@ RESULT: failed
 - Stage 3 Go 编排层不预读 Stage 2 蓝图结构，只在 prompt 中指示 Agent 读取 Stage 2 Markdown 蓝图总览和事件文档。
 - Stage 3 以 `.storyc/stage2/blueprints/events/*.md` 作为蓝图事件正文来源，每个蓝图事件拆成一个单入单出或单入多出的自闭环事件群。
 - 每个事件群必须包含参与人物、事件节点、卡槽、四档结果和 2 到 3 个随机候选分支；随机候选分支必须指向 `nodes` 中真实存在的节点。
+- 每个事件节点必须包含 `summary` 和 `content`；`summary` 保持短，`content` 必须能支撑后续对白、动画和剧情正文扩写。
+- 事件卡槽必须能表达必选固定角色和可选候选角色，支持同一事件因拖入角色不同产生不同结果。
+- 蓝图之间不要求全部硬连线；可以通过中间卡牌桥接，后续事件通过卡牌存在或数量阈值触发。
 - 每个事件节点必须保留 `greatSuccess`、`success`、`failure`、`greatFailure` 四档结果，不能因为某档不适用而省略字段。
 - Stage 3 不读取 `.storyc/stage2/mainline_blueprint.yaml`、`.storyc/stage2/blueprint_graph.json` 或 `.storyc/stage2/decisions/`。
 - 业务规则写入 `goal.go` 和 `evaluation.go` 的自然语言 Prompt。

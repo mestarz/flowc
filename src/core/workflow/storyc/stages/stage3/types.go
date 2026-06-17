@@ -46,6 +46,7 @@ type EventGroup struct {
 	Type                string           `json:"type"`
 	Summary             string           `json:"summary"`
 	EntryNodeID         string           `json:"entryNodeId"`
+	TriggerConditions   []CardCondition  `json:"triggerConditions"`
 	Participants        []ParticipantRef `json:"participants"`
 	Nodes               []EventNode      `json:"nodes"`
 	RandomBranches      []RandomBranch   `json:"randomBranches"`
@@ -65,23 +66,26 @@ type ParticipantRef struct {
 }
 
 type EventNode struct {
-	ID             string       `json:"id"`
-	Title          string       `json:"title"`
-	Type           string       `json:"type"`
-	Summary        string       `json:"summary"`
-	PlayerQuestion string       `json:"playerQuestion"`
-	Participants   []string     `json:"participants"`
-	Slots          []EventSlot  `json:"slots"`
-	Outcomes       NodeOutcomes `json:"outcomes"`
-	Optional       bool         `json:"optional"`
-	Impact         string       `json:"impact"`
-	Status         string       `json:"status"`
-	Evidence       []Evidence   `json:"evidence"`
+	ID                string          `json:"id"`
+	Title             string          `json:"title"`
+	Type              string          `json:"type"`
+	Summary           string          `json:"summary"`
+	Content           string          `json:"content"`
+	PlayerQuestion    string          `json:"playerQuestion"`
+	TriggerConditions []CardCondition `json:"triggerConditions"`
+	Participants      []string        `json:"participants"`
+	Slots             []EventSlot     `json:"slots"`
+	Outcomes          NodeOutcomes    `json:"outcomes"`
+	Optional          bool            `json:"optional"`
+	Impact            string          `json:"impact"`
+	Status            string          `json:"status"`
+	Evidence          []Evidence      `json:"evidence"`
 }
 
 type EventSlot struct {
 	ID                    string          `json:"id"`
 	Purpose               string          `json:"purpose"`
+	Required              bool            `json:"required"`
 	Requires              SlotRequirement `json:"requires"`
 	Check                 *EventCheck     `json:"check"`
 	CandidateParticipants []string        `json:"candidateParticipants"`
@@ -106,10 +110,11 @@ type NodeOutcomes struct {
 }
 
 type EventOutcome struct {
-	Enabled       bool   `json:"enabled"`
-	NextNodeID    string `json:"nextNodeId"`
-	EffectText    string `json:"effectText"`
-	BranchMeaning string `json:"branchMeaning"`
+	Enabled       bool         `json:"enabled"`
+	NextNodeID    string       `json:"nextNodeId"`
+	EffectText    string       `json:"effectText"`
+	BranchMeaning string       `json:"branchMeaning"`
+	CardEffects   []CardEffect `json:"cardEffects"`
 }
 
 type RandomBranch struct {
@@ -117,6 +122,21 @@ type RandomBranch struct {
 	NodeID      string `json:"nodeId"`
 	Weight      int    `json:"weight"`
 	TriggerText string `json:"triggerText"`
+}
+
+type CardCondition struct {
+	CardID   string `json:"cardId"`
+	Category string `json:"category"`
+	MinCount int    `json:"minCount"`
+	Meaning  string `json:"meaning"`
+}
+
+type CardEffect struct {
+	Action  string `json:"action"`
+	CardID  string `json:"cardId"`
+	Name    string `json:"name"`
+	Count   int    `json:"count"`
+	Meaning string `json:"meaning"`
 }
 
 type EventReview struct {
@@ -140,21 +160,23 @@ type GraphView struct {
 }
 
 type GraphNode struct {
-	ID          string `json:"id"`
-	GroupID     string `json:"groupId"`
-	BlueprintID string `json:"blueprintId"`
-	Title       string `json:"title"`
-	Type        string `json:"type"`
-	Optional    bool   `json:"optional"`
-	Status      string `json:"status"`
+	ID                string          `json:"id"`
+	GroupID           string          `json:"groupId"`
+	BlueprintID       string          `json:"blueprintId"`
+	Title             string          `json:"title"`
+	Type              string          `json:"type"`
+	Optional          bool            `json:"optional"`
+	Status            string          `json:"status"`
+	TriggerConditions []CardCondition `json:"triggerConditions"`
 }
 
 type GraphEdge struct {
-	From       string `json:"from"`
-	To         string `json:"to"`
-	Outcome    string `json:"outcome"`
-	Meaning    string `json:"meaning"`
-	EffectText string `json:"effectText"`
+	From        string       `json:"from"`
+	To          string       `json:"to"`
+	Outcome     string       `json:"outcome"`
+	Meaning     string       `json:"meaning"`
+	EffectText  string       `json:"effectText"`
+	CardEffects []CardEffect `json:"cardEffects"`
 }
 
 type Question struct {
