@@ -105,9 +105,11 @@ func runControlFlow(ctx context.Context, flow ControlFlow, req Request) (*Result
 		switch stage {
 		case StageMaterialPack:
 			stageResult, err := stage1.Run(ctx, stage1.Request{
-				WorkDir:      workDir,
-				Sources:      req.Sources,
-				Agent:        req.NewAgent(string(stage)),
+				WorkDir: workDir,
+				Sources: req.Sources,
+				NewAgent: func(role string) agent.Agent {
+					return req.NewAgent(stage1AgentName(role))
+				},
 				Model:        req.Model,
 				MaxIteration: req.MaxIteration,
 				UserInput:    req.UserInput,
@@ -149,6 +151,10 @@ func runControlFlow(ctx context.Context, flow ControlFlow, req Request) (*Result
 		}
 	}
 	return result, nil
+}
+
+func stage1AgentName(role string) string {
+	return string(StageMaterialPack) + ":" + role
 }
 
 func normalizeStartStage(flow ControlFlow, stage StageID) (StageID, error) {

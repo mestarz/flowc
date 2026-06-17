@@ -6,16 +6,20 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"sync"
 	"time"
 
+	"storyc/core/agent"
 	"storyc/core/loop"
 )
 
 var errMissingAgent = errors.New("stage1 agent is required")
 
+const defaultChunkParallelism = 4
+
 // Run 执行 Stage 1，基于输入材料生成 Story Material Pack。
 func Run(ctx context.Context, req Request) (*Result, error) {
-	if req.Agent == nil {
+	if req.Agent == nil && req.NewAgent == nil {
 		return nil, errMissingAgent
 	}
 
@@ -49,42 +53,11 @@ func Run(ctx context.Context, req Request) (*Result, error) {
 		return nil, err
 	}
 
-	for _, chunk := range chunks {
-		if err := writeJSON(filepath.Join(dirs["chunks"], chunk.ID, "sources.json"), chunk.Sources); err != nil {
-			return nil, err
-		}
-		engine := loop.Engine{Agent: req.Agent, Model: req.Model, MaxIteration: req.MaxIteration, UserInput: req.UserInput, AskUser: req.Ask}
-		_, err = engine.Run(ctx, loop.RunRequest{
-			Goal:       MaterialPackGoal{Chunk: chunk},
-			Evaluation: MaterialPackEvaluation{},
-			WorkflowID: WorkflowID + "_" + chunk.ID,
-			Context: loop.GoalContext{
-				ProjectDir: workDir,
-				WorkDir:    workDir,
-				OutputDir:  filepath.Join(dirs["chunks"], chunk.ID),
-				Artifact: loop.ArtifactSpec{
-					Path:   chunk.OutputPath,
-					Format: "json",
-					Name:   "Chunk Material Pack",
-				},
-			},
-		})
-		if err != nil {
-			return nil, err
-		}
-		chunkPack, err := readMaterialPackJSON(chunk.OutputPath)
-		if err != nil {
-			return nil, err
-		}
-		if err := writeJSON(filepath.Join(dirs["chunks"], chunk.ID, "evidence_index.json"), evidenceEntries(chunkPack)); err != nil {
-			return nil, err
-		}
-		if err := os.WriteFile(filepath.Join(dirs["chunks"], chunk.ID, "coverage_report.md"), []byte(coverageReport(chunkPack)), 0o644); err != nil {
-			return nil, err
-		}
+	if err := runChunks(ctx, req, workDir, dirs, chunks); err != nil {
+		return nil, err
 	}
 
-	engine := loop.Engine{Agent: req.Agent, Model: req.Model, MaxIteration: req.MaxIteration, UserInput: req.UserInput, AskUser: req.Ask}
+	engine := loop.Engine{Agent: agentForRole(req, "merge"), Model: req.Model, MaxIteration: req.MaxIteration, UserInput: req.UserInput, AskUser: req.Ask}
 	_, err = engine.Run(ctx, loop.RunRequest{
 		Goal:       MaterialPackMergeGoal{Chunks: chunks},
 		Evaluation: MaterialPackEvaluation{},
@@ -155,6 +128,96 @@ func createChunkDirs(chunks []SourceChunk) error {
 		}
 	}
 	return nil
+}
+
+func runChunks(ctx context.Context, req Request, workDir string, dirs map[string]string, chunks []SourceChunk) error {
+	workerCount := chunkWorkerCount(req, len(chunks))
+	errCh := make(chan error, len(chunks))
+	sem := make(chan struct{}, workerCount)
+	runCtx, cancel := context.WithCancel(ctx)
+	defer cancel()
+
+	var wg sync.WaitGroup
+	for _, chunk := range chunks {
+		chunk := chunk
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			select {
+			case sem <- struct{}{}:
+				defer func() { <-sem }()
+			case <-runCtx.Done():
+				errCh <- runCtx.Err()
+				return
+			}
+			if err := runChunk(runCtx, req, workDir, dirs, chunk); err != nil {
+				errCh <- err
+				cancel()
+			}
+		}()
+	}
+	wg.Wait()
+	close(errCh)
+	for err := range errCh {
+		if err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func runChunk(ctx context.Context, req Request, workDir string, dirs map[string]string, chunk SourceChunk) error {
+	if err := writeJSON(filepath.Join(dirs["chunks"], chunk.ID, "sources.json"), chunk.Sources); err != nil {
+		return err
+	}
+	engine := loop.Engine{Agent: agentForRole(req, chunk.ID), Model: req.Model, MaxIteration: req.MaxIteration, UserInput: req.UserInput, AskUser: req.Ask}
+	_, err := engine.Run(ctx, loop.RunRequest{
+		Goal:       MaterialPackGoal{Chunk: chunk},
+		Evaluation: MaterialPackEvaluation{},
+		WorkflowID: WorkflowID + "_" + chunk.ID,
+		Context: loop.GoalContext{
+			ProjectDir: workDir,
+			WorkDir:    workDir,
+			OutputDir:  filepath.Join(dirs["chunks"], chunk.ID),
+			Artifact: loop.ArtifactSpec{
+				Path:   chunk.OutputPath,
+				Format: "json",
+				Name:   "Chunk Material Pack",
+			},
+		},
+	})
+	if err != nil {
+		return err
+	}
+	chunkPack, err := readMaterialPackJSON(chunk.OutputPath)
+	if err != nil {
+		return err
+	}
+	if err := writeJSON(filepath.Join(dirs["chunks"], chunk.ID, "evidence_index.json"), evidenceEntries(chunkPack)); err != nil {
+		return err
+	}
+	return os.WriteFile(filepath.Join(dirs["chunks"], chunk.ID, "coverage_report.md"), []byte(coverageReport(chunkPack)), 0o644)
+}
+
+func chunkWorkerCount(req Request, chunkCount int) int {
+	if req.NewAgent == nil {
+		return 1
+	}
+	workerCount := req.ChunkParallelism
+	if workerCount < 1 {
+		workerCount = defaultChunkParallelism
+	}
+	if workerCount > chunkCount {
+		return chunkCount
+	}
+	return workerCount
+}
+
+func agentForRole(req Request, role string) agent.Agent {
+	if req.NewAgent != nil {
+		return req.NewAgent(role)
+	}
+	return req.Agent
 }
 
 func readMaterialPackJSON(path string) (StoryMaterialPack, error) {

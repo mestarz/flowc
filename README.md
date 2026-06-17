@@ -78,6 +78,8 @@ Stage 2 的目标由 `storyc` 控制流内置：基于 Stage 1 材料包生成�
 
 ### Stage 1：材料包产物
 
+Stage 1 会并行处理切片产物，再由单独 Merge Agent 串行汇总。
+
 稳定产物主要写入：
 
 ```text

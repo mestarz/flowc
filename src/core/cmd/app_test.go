@@ -92,7 +92,7 @@ func TestWorkflowRunsFromCLI(t *testing.T) {
 	if !strings.Contains(stdout.String(), filepath.Join(".storyc", "stage3", "events", "event_drafts.json")) {
 		t.Fatalf("stdout missing final artifact:\n%s", stdout.String())
 	}
-	if strings.Join(stages, ",") != "stage1,stage2,stage3" {
+	if strings.Join(stages, ",") != "stage1:chunk_001,stage1:merge,stage2,stage3" {
 		t.Fatalf("stages = %#v", stages)
 	}
 }

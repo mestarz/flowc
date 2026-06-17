@@ -5,15 +5,20 @@ import (
 	"storyc/core/loop"
 )
 
+// AgentFactory 按 Stage 1 内部角色创建 Agent。
+type AgentFactory func(role string) agent.Agent
+
 // Request 描述一次 Stage 1 材料包生成任务。
 type Request struct {
-	WorkDir      string
-	Sources      []string
-	Agent        agent.Agent
-	Model        string
-	MaxIteration int
-	UserInput    loop.UserInputFunc
-	Ask          bool
+	WorkDir          string
+	Sources          []string
+	Agent            agent.Agent
+	NewAgent         AgentFactory
+	Model            string
+	MaxIteration     int
+	ChunkParallelism int
+	UserInput        loop.UserInputFunc
+	Ask              bool
 }
 
 // Result 返回 Stage 1 的主要产物路径。
