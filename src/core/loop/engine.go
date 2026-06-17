@@ -93,24 +93,38 @@ func (e Engine) Run(ctx context.Context, req RunRequest) (*RunResult, error) {
 			Options:   e.Options,
 		})
 		if err != nil {
-			return nil, err
+			task = taskResultFromAgentError(task, result.SessionID, "Goal Agent", err)
 		}
-		result.SessionID = task.SessionID
+		if task.SessionID != "" {
+			result.SessionID = task.SessionID
+		}
 		if err := writeDraftFiles(roundDir, task); err != nil {
 			return nil, err
 		}
 
-		evaluation, err := e.runEvaluation(ctx, req, goalCtx, prompt, task, result)
+		var evaluation EvaluationResult
 		if err != nil {
-			return nil, err
+			evaluation = agentExecutionFailedEvaluation(req.Evaluation, "Goal Agent", err)
+		} else {
+			evaluation, err = e.runEvaluation(ctx, req, goalCtx, prompt, task, result)
+			if err != nil {
+				return nil, err
+			}
 		}
 		if err := os.WriteFile(filepath.Join(roundDir, "evaluation.md"), []byte(evaluation.Text), 0o644); err != nil {
 			return nil, err
 		}
 
-		decision, err := e.runDecision(ctx, req, prompt, evaluation, result, developerAnswer)
+		var decision LoopDecision
 		if err != nil {
-			return nil, err
+			decision = agentExecutionFailedDecision("Goal Agent", err)
+		} else if isAgentExecutionFailedEvaluation(evaluation, "Evaluation Agent") {
+			decision = agentExecutionFailedDecision("Evaluation Agent", errors.New("详见本轮 evaluation.md"))
+		} else {
+			decision, err = e.runDecision(ctx, req, prompt, evaluation, result, developerAnswer)
+			if err != nil {
+				return nil, err
+			}
 		}
 		if err := os.WriteFile(filepath.Join(roundDir, "loop_decision.md"), []byte(formatDecision(decision)), 0o644); err != nil {
 			return nil, err
@@ -153,6 +167,50 @@ func (e Engine) Run(ctx context.Context, req RunRequest) (*RunResult, error) {
 	result.Action = LoopActionFailed
 	result.Decision = LoopDecision{Action: LoopActionFailed, Reason: "达到最大循环轮次。"}
 	return result, nil
+}
+
+func taskResultFromAgentError(task *agent.TaskResult, sessionID string, role string, err error) *agent.TaskResult {
+	if task == nil {
+		task = &agent.TaskResult{SessionID: sessionID}
+	}
+	if task.SessionID == "" {
+		task.SessionID = sessionID
+	}
+	failureText := agentExecutionFailedText(role, err)
+	if strings.TrimSpace(task.LastMessage) == "" {
+		task.LastMessage = failureText
+	} else {
+		task.LastMessage += "\n\n" + failureText
+	}
+	if strings.TrimSpace(task.RawError) == "" {
+		task.RawError = err.Error()
+	}
+	return task
+}
+
+func agentExecutionFailedText(role string, err error) string {
+	return fmt.Sprintf("%s 执行失败，当前问题进入下一轮修复。\n\n错误：\n%s", role, err.Error())
+}
+
+func agentExecutionFailedEvaluation(evaluation Evaluation, role string, err error) EvaluationResult {
+	text := "RESULT: needs_revision\n\n" + agentExecutionFailedText(role, err) + "\n"
+	return EvaluationResult{
+		Name:    evaluation.Name(),
+		Text:    text,
+		Status:  EvaluationStatusNeedsRevision,
+		Metrics: evaluation.Metrics(),
+	}
+}
+
+func isAgentExecutionFailedEvaluation(evaluation EvaluationResult, role string) bool {
+	return strings.Contains(evaluation.Text, role+" 执行失败")
+}
+
+func agentExecutionFailedDecision(role string, err error) LoopDecision {
+	return LoopDecision{
+		Action: LoopActionRevise,
+		Reason: fmt.Sprintf("%s 执行失败，进入下一轮修复：%s", role, err.Error()),
+	}
 }
 
 func writeDraftFiles(roundDir string, task *agent.TaskResult) error {
@@ -249,9 +307,14 @@ func (e Engine) runEvaluation(ctx context.Context, req RunRequest, goalCtx GoalC
 		Options:   e.Options,
 	})
 	if err != nil {
-		return EvaluationResult{}, err
+		if evaluationTask != nil && evaluationTask.SessionID != "" {
+			result.EvaluationSessionID = evaluationTask.SessionID
+		}
+		return agentExecutionFailedEvaluation(req.Evaluation, "Evaluation Agent", err), nil
 	}
-	result.EvaluationSessionID = evaluationTask.SessionID
+	if evaluationTask.SessionID != "" {
+		result.EvaluationSessionID = evaluationTask.SessionID
+	}
 	text := evaluationTask.LastMessage
 	if text == "" {
 		text = evaluationTask.RawOutput
@@ -278,9 +341,14 @@ func (e Engine) runDecision(ctx context.Context, req RunRequest, prompt string, 
 		Options:   e.Options,
 	})
 	if err != nil {
-		return LoopDecision{}, err
+		if decisionTask != nil && decisionTask.SessionID != "" {
+			result.DecisionSessionID = decisionTask.SessionID
+		}
+		return agentExecutionFailedDecision("Loop Decision Agent", err), nil
 	}
-	result.DecisionSessionID = decisionTask.SessionID
+	if decisionTask.SessionID != "" {
+		result.DecisionSessionID = decisionTask.SessionID
+	}
 	text := decisionTask.LastMessage
 	if text == "" {
 		text = decisionTask.RawOutput
@@ -302,7 +370,7 @@ func storycAgentPrompt(workDir string, outputDir string) string {
 - 当前工作目录：%s
 - 当前输出目录：%s
 - .storyc 是 storyc 程序的输出与运行记录目录，用于保存阶段产物、验证记录和 loop 过程；不要把 .storyc 当作用户原始输入目录，也不要把 .storyc/runs 中的过程文件当作待总结的业务素材。
-- 生成或修正产物时，以本轮 Goal 指定的输出目录和目标文件为准。
+- 如果当前任务是 Goal 生成或修正，才以本轮 Goal 指定的输出目录和目标文件为准。
 
 `, workDir, outputDir)
 }

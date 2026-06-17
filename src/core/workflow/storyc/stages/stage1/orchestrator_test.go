@@ -164,6 +164,69 @@ func TestRunProcessesChunksInParallel(t *testing.T) {
 	assertRolesContain(t, roles, "chunk_001", "chunk_002", "merge")
 }
 
+type noCancelChunkAgent struct {
+	role    string
+	started chan struct{}
+	once    *sync.Once
+}
+
+func (a noCancelChunkAgent) Run(ctx context.Context, req agent.TaskRequest) (*agent.TaskResult, error) {
+	if strings.Contains(req.Prompt, "审查 Stage 1") {
+		return &agent.TaskResult{LastMessage: "RESULT: pass"}, nil
+	}
+	if strings.Contains(req.Prompt, "请基于 Goal、审查结果和历史轮次决定下一步循环动作") {
+		return &agent.TaskResult{LastMessage: "DECISION: done"}, nil
+	}
+	if a.role == "chunk_001" {
+		a.once.Do(func() { close(a.started) })
+		select {
+		case <-time.After(100 * time.Millisecond):
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		}
+		data := `{"documents":[{"category":"events","name":"完整 chunk","fileName":"完整-chunk.md","content":"# 完整 chunk\n\n## 事件经过\n\n该 chunk 已完成。","evidence":[{"text":"该 chunk 已完成","source":"src_001","lines":[1,1],"confidence":"high"}]}]}`
+		return &agent.TaskResult{LastMessage: data}, os.WriteFile(filepath.Join(req.OutputDir, "chunk_material_pack.json"), []byte(data), 0o644)
+	}
+	if a.role == "chunk_002" {
+		<-a.started
+		return &agent.TaskResult{LastMessage: "未写入 chunk 产物"}, nil
+	}
+	return &agent.TaskResult{LastMessage: "不应进入 merge"}, nil
+}
+
+func (a noCancelChunkAgent) Status(ctx context.Context, req agent.StatusRequest) (*agent.AgentStatus, error) {
+	_ = ctx
+	return &agent.AgentStatus{SessionID: req.SessionID, State: agent.AgentStateDone}, nil
+}
+
+func TestRunProcessesRemainingChunksBeforeReturningChunkError(t *testing.T) {
+	dir := t.TempDir()
+	for _, name := range []string{"a.md", "b.md"} {
+		path := filepath.Join(dir, name)
+		if err := os.WriteFile(path, []byte(strings.Repeat("局部材料\n", maxChunkLines+1)), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	started := make(chan struct{})
+	var once sync.Once
+	_, err := Run(context.Background(), Request{
+		WorkDir:          dir,
+		Sources:          []string{dir},
+		ChunkParallelism: 2,
+		NewAgent: func(role string) agent.Agent {
+			return noCancelChunkAgent{role: role, started: started, once: &once}
+		},
+	})
+	if err == nil {
+		t.Fatal("err = nil, want missing chunk output error")
+	}
+	assertFileContains(t, filepath.Join(dir, ".storyc", "stage1", "chunks", "chunk_001", "chunk_material_pack.json"), "该 chunk 已完成")
+	if _, statErr := os.Stat(filepath.Join(dir, ".storyc", "stage1", "material_pack", "story_material_pack.json")); !os.IsNotExist(statErr) {
+		t.Fatalf("merge output stat err = %v, want not exist", statErr)
+	}
+}
+
 func assertRolesContain(t *testing.T, roles []string, wants ...string) {
 	t.Helper()
 	seen := map[string]bool{}

@@ -134,8 +134,6 @@ func runChunks(ctx context.Context, req Request, workDir string, dirs map[string
 	workerCount := chunkWorkerCount(req, len(chunks))
 	errCh := make(chan error, len(chunks))
 	sem := make(chan struct{}, workerCount)
-	runCtx, cancel := context.WithCancel(ctx)
-	defer cancel()
 
 	var wg sync.WaitGroup
 	for _, chunk := range chunks {
@@ -146,24 +144,24 @@ func runChunks(ctx context.Context, req Request, workDir string, dirs map[string
 			select {
 			case sem <- struct{}{}:
 				defer func() { <-sem }()
-			case <-runCtx.Done():
-				errCh <- runCtx.Err()
+			case <-ctx.Done():
+				errCh <- ctx.Err()
 				return
 			}
-			if err := runChunk(runCtx, req, workDir, dirs, chunk); err != nil {
+			if err := runChunk(ctx, req, workDir, dirs, chunk); err != nil {
 				errCh <- err
-				cancel()
 			}
 		}()
 	}
 	wg.Wait()
 	close(errCh)
+	var errs []error
 	for err := range errCh {
 		if err != nil {
-			return err
+			errs = append(errs, err)
 		}
 	}
-	return nil
+	return errors.Join(errs...)
 }
 
 func runChunk(ctx context.Context, req Request, workDir string, dirs map[string]string, chunk SourceChunk) error {

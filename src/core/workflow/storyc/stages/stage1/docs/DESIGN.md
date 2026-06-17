@@ -44,7 +44,7 @@ Stage1 Merge Agent 写入 story_material_pack.json
 
 Stage 1 会尽量保持文件完整性。多个小文件合并到单个 chunk；单文件超过 1000 行但未超过 64K 估算 token 时不强拆；只有单文件估算超过 64K token 时才按行段拆分。
 
-Chunk 阶段可以并行执行。每个 chunk 使用独立 Agent、独立输出目录和独立 WorkflowID，避免产物写入冲突。所有 chunk 完成后，Merge Agent 再串行读取 chunk 产物，统一做去重、冲突识别和最终材料包汇总。
+Chunk 阶段可以并行执行。每个 chunk 使用独立 Agent、独立输出目录和独立 WorkflowID，避免产物写入冲突。单个 chunk 出错不会立即取消其他正在执行的 chunk；Stage 1 会等待已启动的 chunk 完成后汇总错误。只有所有 chunk 都生成有效产物后，Merge Agent 才串行读取 chunk 产物，统一做去重、冲突识别和最终材料包汇总。
 
 ## 运行记录
 
@@ -134,7 +134,7 @@ Markdown 材料包目录继续作为 Stage 2 的主要阅读入口。
 ## 边界约束
 
 - Stage 1 只生成材料包，不生成蓝图、事件节点或代码。
-- Stage 1 chunk 阶段可并行执行，merge 阶段必须在所有 chunk 完成后串行执行。
+- Stage 1 chunk 阶段可并行执行，单个 chunk 失败不取消其他 chunk，merge 阶段必须在所有 chunk 成功后串行执行。
 - 业务规则写入 `goal.go` 和 `evaluation.go` 的自然语言 Prompt。
 - 稳定结构体保留在 `types.go`。
 - 读写最终产物的必要 IO 保留在 `orchestrator.go` 和 `write.go`。

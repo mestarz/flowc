@@ -60,7 +60,13 @@ type Iteration struct {
 
 func decisionPrompt(ctx LoopContext) string {
 	var builder strings.Builder
-	builder.WriteString("请基于 Goal、审查结果和历史轮次决定下一步循环动作。\n\n")
+	builder.WriteString("你是 Loop Decision Agent。请基于 Goal、审查结果和历史轮次决定下一步循环动作。\n\n")
+	builder.WriteString("职责边界：\n")
+	builder.WriteString("- 只判断是否进入下一轮循环，不能执行修复。\n")
+	builder.WriteString("- 不要修改、创建或删除任何业务产物文件。\n")
+	builder.WriteString("- 不要读取业务文件重新核对细节；以 Goal、Evaluation、历史轮次和开发者回答作为决策依据。\n")
+	builder.WriteString("- 如果需要修正产物，输出 DECISION: revise，让下一轮 Goal Agent 执行修正。\n")
+	builder.WriteString("- 如果需要开发者确认，输出 DECISION: ask_user，并提供 QUESTION 和 RECOMMENDED_ANSWER。\n\n")
 	builder.WriteString("可选动作：continue、revise、ask_user、done、failed。\n")
 	builder.WriteString("输出必须包含 DECISION: <动作>。\n\n")
 	builder.WriteString("Goal:\n")

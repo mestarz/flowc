@@ -342,6 +342,25 @@ Loop Decision 是必经步骤。Engine 每轮都会在 Evaluation 后调用 Loop
 
 如果未提供单独的 `DecisionAgent`，Engine 会复用 `Agent` 执行 Loop Decision Prompt；这表示同一个底层 Agent 扮演第三个角色，而不是跳过第三个角色。
 
+Loop Decision Agent 只负责判断下一步循环动作，不负责修复业务产物。它不得修改、创建或删除阶段产物，也不得重新读取业务文件做细节核对。如果审查结果需要修正，Loop Decision 应输出 `DECISION: revise`，由下一轮 Goal Agent 根据修订上下文执行修改。
+
+Agent 执行错误属于 Loop 内可恢复问题，不直接中断流程：
+
+```text
+Goal Agent 执行失败       -> 写入 draft/evaluation/loop_decision，决策 revise，下一轮 Goal Agent 修复
+Evaluation Agent 执行失败 -> 写入 evaluation/loop_decision，决策 revise，下一轮 Goal Agent 修复
+Loop Decision Agent 失败  -> 写入 loop_decision，决策 revise，下一轮 Goal Agent 修复
+```
+
+这类错误会被转换为：
+
+```text
+RESULT: needs_revision
+DECISION: revise
+```
+
+文件系统写入失败、配置缺失、开发者空回答、正式产物缺失或解析失败仍然是程序级错误，由调用方接收并暴露。
+
 Evaluation 的 `RESULT` 标记只作为 Loop Agent 的输入材料：
 
 ```text

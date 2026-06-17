@@ -75,20 +75,25 @@ func (c Client) Run(ctx context.Context, req agent.TaskRequest) (*agent.TaskResu
 	err = cmd.Run()
 	statusWriter.flush()
 	lastMessage, readErr := os.ReadFile(lastMessagePath)
-	if err != nil {
-		if strings.TrimSpace(stderr.String()) != "" {
-			return nil, fmt.Errorf("%w: %s", err, strings.TrimSpace(stderr.String()))
-		}
-		return nil, err
-	}
-	if readErr != nil {
-		return nil, readErr
-	}
-
 	stdoutText := stdout.String()
 	sessionID := firstSessionID(stdoutText)
 	if sessionID == "" {
 		sessionID = req.SessionID
+	}
+	task := &agent.TaskResult{
+		SessionID:   sessionID,
+		LastMessage: string(lastMessage),
+		RawOutput:   stdoutText,
+		RawError:    stderr.String(),
+	}
+	if err != nil {
+		if strings.TrimSpace(stderr.String()) != "" {
+			return task, fmt.Errorf("%w: %s", err, strings.TrimSpace(stderr.String()))
+		}
+		return task, err
+	}
+	if readErr != nil {
+		return task, readErr
 	}
 	if sessionID != "" {
 		statuses.set(agent.AgentStatus{
@@ -97,12 +102,7 @@ func (c Client) Run(ctx context.Context, req agent.TaskRequest) (*agent.TaskResu
 			Detail:    "任务完成",
 		})
 	}
-	return &agent.TaskResult{
-		SessionID:   sessionID,
-		LastMessage: string(lastMessage),
-		RawOutput:   stdoutText,
-		RawError:    stderr.String(),
-	}, nil
+	return task, nil
 }
 
 // Status 查询最近一次记录的会话状态。

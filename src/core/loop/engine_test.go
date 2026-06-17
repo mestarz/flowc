@@ -39,12 +39,20 @@ func (e testEvaluation) Metrics() []ValidationMetric {
 
 type scriptedAgent struct {
 	replies []string
+	errors  []error
 	prompts []string
 }
 
 func (a *scriptedAgent) Run(ctx context.Context, req agent.TaskRequest) (*agent.TaskResult, error) {
 	_ = ctx
 	a.prompts = append(a.prompts, req.Prompt)
+	if len(a.errors) > 0 {
+		err := a.errors[0]
+		a.errors = a.errors[1:]
+		if err != nil {
+			return &agent.TaskResult{SessionID: "session", RawError: err.Error()}, err
+		}
+	}
 	reply := a.replies[0]
 	a.replies = a.replies[1:]
 	return &agent.TaskResult{SessionID: "session", LastMessage: reply}, nil
@@ -128,6 +136,26 @@ RECOMMENDED_ANSWER:
 	}
 	if !strings.Contains(decider.prompts[0], "可选动作") {
 		t.Fatalf("decision prompt missing action list:\n%s", decider.prompts[0])
+	}
+	if !strings.Contains(decider.prompts[0], "只判断是否进入下一轮循环") {
+		t.Fatalf("decision prompt missing decision-only boundary:\n%s", decider.prompts[0])
+	}
+}
+
+func TestDecisionPromptRestrictsLoopAgentToDecisionOnly(t *testing.T) {
+	prompt := decisionPrompt(LoopContext{
+		GoalPrompt:       "生成产物到 output",
+		EvaluationResult: EvaluationResult{Text: "RESULT: needs_revision\n\n分支出口需要修正。"},
+	})
+	for _, want := range []string{
+		"只判断是否进入下一轮循环，不能执行修复",
+		"不要修改、创建或删除任何业务产物文件",
+		"不要读取业务文件重新核对细节",
+		"输出 DECISION: revise，让下一轮 Goal Agent 执行修正",
+	} {
+		if !strings.Contains(prompt, want) {
+			t.Fatalf("decision prompt missing %q:\n%s", want, prompt)
+		}
 	}
 }
 
@@ -219,6 +247,107 @@ func TestEngineRevisionPromptIncludesPreviousEvaluation(t *testing.T) {
 			t.Fatalf("second prompt missing %q:\n%s", want, secondPrompt)
 		}
 	}
+}
+
+func TestEngineConvertsGoalAgentErrorToRevision(t *testing.T) {
+	dir := t.TempDir()
+	writer := &scriptedAgent{replies: []string{"draft 2"}, errors: []error{errors.New("tool exit 1")}}
+	reviewer := &scriptedAgent{replies: []string{"RESULT: pass\n\n审查通过。"}}
+	decider := &scriptedAgent{replies: []string{"DECISION: done"}}
+
+	result, err := Engine{
+		Agent:           writer,
+		EvaluationAgent: reviewer,
+		DecisionAgent:   decider,
+		MaxIteration:    2,
+	}.Run(context.Background(), RunRequest{
+		Goal:       testGoal{},
+		Evaluation: testEvaluation{},
+		Context:    GoalContext{WorkDir: dir, OutputDir: t.TempDir()},
+		WorkflowID: "goal_agent_error_workflow",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.Action != LoopActionDone {
+		t.Fatalf("action = %q, want done", result.Action)
+	}
+	if len(result.Iterations) != 2 {
+		t.Fatalf("iterations = %d, want 2", len(result.Iterations))
+	}
+	first := result.Iterations[0]
+	if first.Evaluation.Status != EvaluationStatusNeedsRevision {
+		t.Fatalf("evaluation status = %q, want needs_revision", first.Evaluation.Status)
+	}
+	if first.Decision.Action != LoopActionRevise {
+		t.Fatalf("decision = %q, want revise", first.Decision.Action)
+	}
+	assertFileContains(t, filepath.Join(dir, ".storyc", "runs", "goal_agent_error_workflow", "round_001", "draft.md"), "Goal Agent 执行失败")
+	assertFileContains(t, filepath.Join(dir, ".storyc", "runs", "goal_agent_error_workflow", "round_001", "evaluation.md"), "RESULT: needs_revision")
+	assertFileContains(t, filepath.Join(dir, ".storyc", "runs", "goal_agent_error_workflow", "round_001", "loop_decision.md"), "DECISION: revise")
+}
+
+func TestEngineConvertsEvaluationAgentErrorToRevision(t *testing.T) {
+	dir := t.TempDir()
+	writer := &scriptedAgent{replies: []string{"draft 1", "draft 2"}}
+	reviewer := &scriptedAgent{
+		replies: []string{"RESULT: pass\n\n审查通过。"},
+		errors:  []error{errors.New("review command failed")},
+	}
+	decider := &scriptedAgent{replies: []string{"DECISION: done"}}
+
+	result, err := Engine{
+		Agent:           writer,
+		EvaluationAgent: reviewer,
+		DecisionAgent:   decider,
+		MaxIteration:    2,
+	}.Run(context.Background(), RunRequest{
+		Goal:       testGoal{},
+		Evaluation: testEvaluation{},
+		Context:    GoalContext{WorkDir: dir, OutputDir: t.TempDir()},
+		WorkflowID: "evaluation_agent_error_workflow",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.Action != LoopActionDone {
+		t.Fatalf("action = %q, want done", result.Action)
+	}
+	assertFileContains(t, filepath.Join(dir, ".storyc", "runs", "evaluation_agent_error_workflow", "round_001", "evaluation.md"), "Evaluation Agent 执行失败")
+	assertFileContains(t, filepath.Join(dir, ".storyc", "runs", "evaluation_agent_error_workflow", "round_001", "loop_decision.md"), "DECISION: revise")
+}
+
+func TestEngineConvertsDecisionAgentErrorToRevision(t *testing.T) {
+	dir := t.TempDir()
+	writer := &scriptedAgent{replies: []string{"draft 1", "draft 2"}}
+	reviewer := &scriptedAgent{replies: []string{
+		"RESULT: needs_revision\n\n需要修正。",
+		"RESULT: pass\n\n审查通过。",
+	}}
+	decider := &scriptedAgent{
+		replies: []string{"DECISION: done"},
+		errors:  []error{errors.New("decision command failed")},
+	}
+
+	result, err := Engine{
+		Agent:           writer,
+		EvaluationAgent: reviewer,
+		DecisionAgent:   decider,
+		MaxIteration:    2,
+	}.Run(context.Background(), RunRequest{
+		Goal:       testGoal{},
+		Evaluation: testEvaluation{},
+		Context:    GoalContext{WorkDir: dir, OutputDir: t.TempDir()},
+		WorkflowID: "decision_agent_error_workflow",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.Action != LoopActionDone {
+		t.Fatalf("action = %q, want done", result.Action)
+	}
+	assertFileContains(t, filepath.Join(dir, ".storyc", "runs", "decision_agent_error_workflow", "round_001", "loop_decision.md"), "Loop Decision Agent 执行失败")
+	assertFileContains(t, filepath.Join(dir, ".storyc", "runs", "decision_agent_error_workflow", "round_001", "loop_decision.md"), "DECISION: revise")
 }
 
 func TestEngineRejectsEmptyUserInput(t *testing.T) {
