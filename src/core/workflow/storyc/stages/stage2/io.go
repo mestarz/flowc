@@ -13,7 +13,7 @@ import (
 	"time"
 )
 
-func writeFinalOutputs(dirs map[string]string, pack StoryMaterialPack, output *BlueprintOutput, graph BlueprintGraph, review *BlueprintReview) error {
+func writeFinalOutputs(dirs map[string]string, output *BlueprintOutput, graph BlueprintGraph, review *BlueprintReview) error {
 	normalizeOutput(output, review)
 	if err := writeYAML(filepath.Join(dirs["base"], "mainline_blueprint.yaml"), output.Blueprints); err != nil {
 		return err
@@ -32,10 +32,7 @@ func writeFinalOutputs(dirs map[string]string, pack StoryMaterialPack, output *B
 	if err := writeJSON(filepath.Join(dirs["questions"], "open_questions.json"), questions); err != nil {
 		return err
 	}
-	decisions := pack.ConfirmedDecisions
-	if decisions == nil {
-		decisions = []Decision{}
-	}
+	decisions := []Decision{}
 	if err := writeJSON(filepath.Join(dirs["decisions"], "confirmed_decisions.json"), decisions); err != nil {
 		return err
 	}

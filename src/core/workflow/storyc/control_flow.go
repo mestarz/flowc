@@ -17,6 +17,7 @@ const WorkflowID = "storyc"
 const defaultBlueprintGoal = "基于 Stage 1 Story Material Pack 生成完整 Narrative Blueprint。"
 
 var errMissingAgentFactory = errors.New("storyc workflow agent factory is required")
+var errInvalidStartStage = errors.New("storyc workflow start stage is invalid")
 
 // AgentFactory 按阶段创建执行 Agent。
 type AgentFactory func(stage string) agent.Agent
@@ -52,6 +53,7 @@ func StoryControlFlow() ControlFlow {
 type Request struct {
 	WorkDir      string
 	Sources      []string
+	StartStage   StageID
 	NewAgent     AgentFactory
 	Model        string
 	MaxIteration int
@@ -78,6 +80,10 @@ func runControlFlow(ctx context.Context, flow ControlFlow, req Request) (*Result
 	if req.NewAgent == nil {
 		return nil, errMissingAgentFactory
 	}
+	startStage, err := normalizeStartStage(flow, req.StartStage)
+	if err != nil {
+		return nil, err
+	}
 	workDir := req.WorkDir
 	if workDir == "" {
 		current, err := os.Getwd()
@@ -88,7 +94,14 @@ func runControlFlow(ctx context.Context, flow ControlFlow, req Request) (*Result
 	}
 
 	result := &Result{Flow: flow}
+	started := false
 	for _, stage := range flow.Stages {
+		if stage == startStage {
+			started = true
+		}
+		if !started {
+			continue
+		}
 		switch stage {
 		case StageMaterialPack:
 			stageResult, err := stage1.Run(ctx, stage1.Request{
@@ -136,4 +149,16 @@ func runControlFlow(ctx context.Context, flow ControlFlow, req Request) (*Result
 		}
 	}
 	return result, nil
+}
+
+func normalizeStartStage(flow ControlFlow, stage StageID) (StageID, error) {
+	if stage == "" {
+		stage = StageMaterialPack
+	}
+	for _, candidate := range flow.Stages {
+		if candidate == stage {
+			return stage, nil
+		}
+	}
+	return "", errInvalidStartStage
 }

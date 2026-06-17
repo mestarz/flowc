@@ -34,19 +34,9 @@ func Run(ctx context.Context, req Request) (*Result, error) {
 		return nil, err
 	}
 
-	pack, err := readMaterialPack(workDir)
-	if err != nil {
-		return nil, err
-	}
-	decisions, err := readStage1Decisions(workDir)
-	if err != nil {
-		return nil, err
-	}
-	pack.ConfirmedDecisions = decisions
-
 	engine := loop.Engine{Agent: req.Agent, Model: req.Model, MaxIteration: req.MaxIteration, UserInput: req.UserInput, AskUser: req.Ask}
-	_, err = engine.Run(ctx, loop.RunRequest{
-		Goal:       BlueprintGoal{Goal: req.Goal, Pack: pack},
+	_, err := engine.Run(ctx, loop.RunRequest{
+		Goal:       BlueprintGoal{Goal: req.Goal},
 		Evaluation: BlueprintEvaluation{},
 		WorkflowID: WorkflowID,
 		Context: loop.GoalContext{
@@ -76,7 +66,7 @@ func Run(ctx context.Context, req Request) (*Result, error) {
 			return nil, err
 		}
 	}
-	if err := writeFinalOutputs(dirs, pack, blueprintOutput, graph, review); err != nil {
+	if err := writeFinalOutputs(dirs, blueprintOutput, graph, review); err != nil {
 		return nil, err
 	}
 
@@ -108,26 +98,6 @@ func createDirs(dirs map[string]string) error {
 		}
 	}
 	return nil
-}
-
-func readMaterialPack(workDir string) (StoryMaterialPack, error) {
-	path := filepath.Join(workDir, ".storyc", "stage1", "material_pack", "story_material_pack.json")
-	data, err := os.ReadFile(path)
-	if err != nil {
-		return StoryMaterialPack{}, err
-	}
-	var pack StoryMaterialPack
-	return pack, json.Unmarshal(data, &pack)
-}
-
-func readStage1Decisions(workDir string) ([]Decision, error) {
-	path := filepath.Join(workDir, ".storyc", "stage1", "decisions", "confirmed_decisions.json")
-	data, err := os.ReadFile(path)
-	if err != nil {
-		return nil, err
-	}
-	var decisions []Decision
-	return decisions, json.Unmarshal(data, &decisions)
 }
 
 func readBlueprintOutputDir(dir string) (*BlueprintOutput, error) {

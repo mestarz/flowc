@@ -20,20 +20,20 @@ Stage 2 由 `storyc --workflow storyc --source <source...>` 控制流在 Stage 1
 
 蓝图目标由 storyc workflow 内置，不从 CLI 单独接收参数。
 
-读取：
+Agent 按 prompt 读取：
 
 ```text
 .storyc/stage1/material_pack/story_material_pack.json
+.storyc/stage1/material_pack/story_material_pack.yaml
 .storyc/stage1/material_pack/characters/
 .storyc/stage1/material_pack/world/
 .storyc/stage1/material_pack/evidence/evidence_index.json
-.storyc/stage1/decisions/confirmed_decisions.json
 ```
 
 ## 执行流程
 
 ```text
-读取 Stage 1 材料包和决策
+Agent 按 prompt 读取 Stage 1 稳定材料包
   ↓
 调用 loop.Engine
   ↓
@@ -104,6 +104,8 @@ RESULT: failed
 ## 边界约束
 
 - Stage 2 只生成大粒度蓝图，不生成 Stage 3 事件节点或代码。
+- Stage 2 Go 编排层不预读 Stage 1 产物，只在 prompt 中指示 Agent 读取 Stage 1 稳定材料产物。
+- Stage 2 Agent 不读取 Stage 1 审计或过程产物。
 - 业务规则写入 `goal.go` 和 `evaluation.go` 的自然语言 Prompt。
 - 稳定结构体保留在 `types.go`。
 - 读写最终产物的必要 IO 保留在 `orchestrator.go` 和 `io.go`。

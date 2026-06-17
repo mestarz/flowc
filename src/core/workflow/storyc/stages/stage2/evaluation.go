@@ -18,7 +18,7 @@ func (e BlueprintEvaluation) BuildPrompt(ctx loop.EvaluationContext) string {
 - 每个 blueprint 是否具备 id/title/type/entry/purpose/coreConflict/mustReveal/mustNotReveal/inputs/exits。
 - entry.from、inputs.requiredFacts、exits.id/to/meaning 是否表达清晰，能支撑后续蓝图连接。
 - 蓝图是否有证据链，连接关系是否成立。
-- 是否忠实于 Stage 1 材料和 confirmed decisions。
+- 是否忠实于 Stage 1 稳定材料包。
 - 是否错误生成了 Stage 3 事件节点或代码。
 
 请用 Markdown 输出审查结论，并在末尾给出机器可读结果：

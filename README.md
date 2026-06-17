@@ -50,6 +50,8 @@ INSTALL_DIR=/usr/local/bin ./install.sh
 
 ```bash
 storyc --workflow storyc --source <source...>
+storyc --workflow storyc --start-stage stage2
+storyc --workflow storyc --start-stage stage3
 ```
 
 `source` 可以是文件或目录。目录会递归读取，并跳过 `.storyc`、`.git`。
@@ -71,6 +73,8 @@ Stage 2 的目标由 `storyc` 控制流内置：基于 Stage 1 材料包生成�
 ```text
 .storyc/stage3/events/event_drafts.json
 ```
+
+`--start-stage` 用于从已有产物续跑。`stage2` 会让 Agent 按 prompt 读取 `.storyc/stage1/material_pack/` 稳定材料产物继续执行 Stage 2 和 Stage 3；`stage3` 会读取 `.storyc/stage2/` 产物只执行 Stage 3。
 
 ### Stage 1：材料包产物
 
@@ -129,6 +133,7 @@ storyc --goal <目标> --validation <验证目标>
 --model <模型>      指定 Codex 执行模型，默认 gpt-5.4-mini
 -ask               验证阶段遇到关键不确定性时向开发者提问
 --workflow storyc   启动 storyc 控制流
+--start-stage <阶段> 从指定阶段开始执行，可选 stage1、stage2、stage3
 --source <路径...>  指定原始材料源
 ```
 
@@ -137,6 +142,8 @@ storyc --goal <目标> --validation <验证目标>
 ```bash
 storyc --model gpt-5.4-mini -ask --workflow storyc --source ./materials
 storyc --workflow storyc --source ./chapter1.md ./chapter2.md
+storyc --workflow storyc --start-stage stage2
+storyc --workflow storyc --start-stage stage3
 storyc --goal "整理当前项目文档" --validation "确认输出覆盖入口、命令和产物路径"
 ```
 

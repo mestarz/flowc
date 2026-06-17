@@ -16,6 +16,9 @@ func TestBlueprintGoalIncludesStyleReference(t *testing.T) {
 		"公开净化审判",
 		"参考中的 entry.purpose 在 JSON 输出中写入顶层 purpose 字段",
 		"exits 至少包含一个可继续推进主线的出口",
+		".storyc/stage1/material_pack/story_material_pack.json",
+		".storyc/stage1/material_pack/characters/",
+		"不要读取 Stage 1 的审计或过程产物",
 	}
 	for _, want := range wants {
 		if !strings.Contains(prompt, want) {

@@ -47,7 +47,6 @@ func (a fakeAgent) Status(ctx context.Context, req agent.StatusRequest) (*agent.
 
 func TestRunWritesStage2Outputs(t *testing.T) {
 	dir := t.TempDir()
-	writeStage1Fixture(t, dir)
 
 	result, err := Run(context.Background(), Request{
 		WorkDir: dir,
@@ -62,41 +61,6 @@ func TestRunWritesStage2Outputs(t *testing.T) {
 	assertFileContains(t, result.BlueprintGraphPath, `"nodes"`)
 	assertFileContains(t, result.EvidenceReportPath, `evidenceCount: 1`)
 	assertFileContains(t, filepath.Join(dir, ".storyc", "runs", WorkflowID, "round_001", "loop_decision.md"), `DECISION: done`)
-}
-
-func writeStage1Fixture(t *testing.T, dir string) {
-	t.Helper()
-	materialDir := filepath.Join(dir, ".storyc", "stage1", "material_pack")
-	decisionDir := filepath.Join(dir, ".storyc", "stage1", "decisions")
-	if err := os.MkdirAll(materialDir, 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.MkdirAll(decisionDir, 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(materialDir, "story_material_pack.json"), []byte(stage1MaterialPackFixture()), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(decisionDir, "confirmed_decisions.json"), []byte("[]\n"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-}
-
-func stage1MaterialPackFixture() string {
-	return `{
-  "project": "storyc",
-  "sources": [{"id":"src_001","path":"source.md","startLine":1,"endLine":1,"lineCount":1,"estimatedTokens":10}],
-  "documents": [{
-    "category": "characters",
-    "name": "薇蕾塔",
-    "fileName": "薇蕾塔.md",
-    "content": "# 薇蕾塔\n\n## 核心定位\n\n薇蕾塔不是普通求救者。",
-    "evidence": [{"text":"薇蕾塔不是普通求救者","source":"src_001","lines":[1,1],"confidence":"high"}]
-  }],
-  "openQuestions": [],
-  "confirmedDecisions": []
-}
-`
 }
 
 func assertFileContains(t *testing.T, path string, want string) {

@@ -7,6 +7,7 @@ type cliConfig struct {
 	Model      string
 	Ask        bool
 	Workflow   string
+	StartStage string
 	Sources    []string
 	Goal       string
 	Validation string
@@ -37,6 +38,12 @@ func parseArgs(args []string) (cliConfig, bool) {
 			}
 			config.Workflow = args[1]
 			args = args[2:]
+		case "--start-stage":
+			if len(args) < 2 {
+				return cliConfig{}, false
+			}
+			config.StartStage = args[1]
+			args = args[2:]
 		case "--source":
 			if len(args) < 2 || isFlag(args[1]) {
 				return cliConfig{}, false
@@ -65,11 +72,19 @@ func parseArgs(args []string) (cliConfig, bool) {
 
 	customLoop := config.Goal != "" || config.Validation != ""
 	if customLoop {
-		return config, config.Goal != "" && config.Validation != "" && config.Workflow == "" && len(config.Sources) == 0
+		return config, config.Goal != "" && config.Validation != "" && config.Workflow == "" && config.StartStage == "" && len(config.Sources) == 0
 	}
-	return config, config.Workflow == "storyc" && len(config.Sources) > 0
+	return config, config.Workflow == "storyc" && validStartStage(config.StartStage) && validWorkflowSources(config)
 }
 
 func isFlag(value string) bool {
 	return len(value) > 0 && value[0] == '-'
+}
+
+func validStartStage(stage string) bool {
+	return stage == "" || stage == "stage1" || stage == "stage2" || stage == "stage3"
+}
+
+func validWorkflowSources(config cliConfig) bool {
+	return len(config.Sources) > 0 || config.StartStage == "stage2" || config.StartStage == "stage3"
 }

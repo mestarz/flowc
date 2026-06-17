@@ -1,7 +1,6 @@
 package stage2
 
 import (
-	"fmt"
 	"strings"
 
 	"storyc/core/loop"
@@ -10,7 +9,6 @@ import (
 // BlueprintGoal 定义 Stage 2 的唯一生成目标。
 type BlueprintGoal struct {
 	Goal string
-	Pack StoryMaterialPack
 }
 
 func (g BlueprintGoal) Name() string {
@@ -70,16 +68,16 @@ func (g BlueprintGoal) BuildPrompt(ctx loop.GoalContext) string {
 	builder.WriteString(ctx.OutputDir)
 	builder.WriteString("\n产物路径：")
 	builder.WriteString(ctx.Artifact.Path)
-	builder.WriteString("\n\n材料摘要：\n")
-	builder.WriteString(fmt.Sprintf("- documents: %d\n", len(g.Pack.Documents)))
-	builder.WriteString(fmt.Sprintf("- confirmedDecisions: %d\n", len(g.Pack.ConfirmedDecisions)))
-	builder.WriteString("\n请优先读取 Stage 1 稳定材料文档：\n")
+	builder.WriteString("\n项目目录：")
+	builder.WriteString(ctx.WorkDir)
+	builder.WriteString("\n\n请自行读取 Stage 1 稳定材料产物：\n")
+	builder.WriteString("- .storyc/stage1/material_pack/story_material_pack.json\n")
+	builder.WriteString("- .storyc/stage1/material_pack/story_material_pack.yaml\n")
 	builder.WriteString("- .storyc/stage1/material_pack/characters/\n")
 	builder.WriteString("- .storyc/stage1/material_pack/world/\n")
 	builder.WriteString("- .storyc/stage1/material_pack/evidence/evidence_index.json\n\n")
-	builder.WriteString("文档索引：\n")
-	for _, document := range g.Pack.Documents {
-		builder.WriteString(fmt.Sprintf("- %s/%s：%s\n", document.Category, document.FileName, document.Name))
-	}
+	builder.WriteString("不要读取 Stage 1 的审计或过程产物：\n")
+	builder.WriteString("- .storyc/stage1/decisions/\n")
+	builder.WriteString("- .storyc/runs/\n")
 	return builder.String()
 }

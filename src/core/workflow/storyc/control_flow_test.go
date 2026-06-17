@@ -2,6 +2,7 @@ package storyc
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -65,6 +66,44 @@ func TestRunExecutesStoryControlFlow(t *testing.T) {
 	assertFileContains(t, result.Stage3.EventDraftsPath, "EV_001")
 	if result.FinalArtifact != result.Stage3.EventDraftsPath {
 		t.Fatalf("final artifact = %q, want %q", result.FinalArtifact, result.Stage3.EventDraftsPath)
+	}
+}
+
+func TestRunStartsFromStage2(t *testing.T) {
+	dir := t.TempDir()
+
+	var stages []string
+	result, err := Run(context.Background(), Request{
+		WorkDir:    dir,
+		StartStage: StageBlueprint,
+		NewAgent: func(stage string) agent.Agent {
+			stages = append(stages, stage)
+			return fakeWorkflowAgent{}
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.Stage1 != nil {
+		t.Fatal("stage1 result is not nil")
+	}
+	assertFileContains(t, result.Stage2.MainlineBlueprintPath, "BP_001")
+	assertFileContains(t, result.Stage3.EventDraftsPath, "EV_001")
+	if strings.Join(stages, ",") != "stage2,stage3" {
+		t.Fatalf("stages = %#v", stages)
+	}
+}
+
+func TestRunRejectsInvalidStartStage(t *testing.T) {
+	_, err := Run(context.Background(), Request{
+		StartStage: "stage4",
+		NewAgent: func(stage string) agent.Agent {
+			_ = stage
+			return fakeWorkflowAgent{}
+		},
+	})
+	if !errors.Is(err, errInvalidStartStage) {
+		t.Fatalf("err = %v, want %v", err, errInvalidStartStage)
 	}
 }
 

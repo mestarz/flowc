@@ -70,6 +70,23 @@ func TestParseArgsSupportsMultipleSources(t *testing.T) {
 	}
 }
 
+func TestParseArgsSupportsStartStage(t *testing.T) {
+	config, ok := parseArgs([]string{"--workflow", "storyc", "--start-stage", "stage2"})
+	if !ok {
+		t.Fatal("parse failed")
+	}
+	if config.StartStage != "stage2" {
+		t.Fatalf("start stage = %q, want stage2", config.StartStage)
+	}
+}
+
+func TestParseArgsRejectsInvalidStartStage(t *testing.T) {
+	_, ok := parseArgs([]string{"--workflow", "storyc", "--start-stage", "stage4"})
+	if ok {
+		t.Fatal("parse succeeded, want failure")
+	}
+}
+
 func TestParseArgsRejectsMissingModelValue(t *testing.T) {
 	_, ok := parseArgs([]string{"--model"})
 	if ok {
@@ -107,6 +124,13 @@ func TestParseArgsRejectsCustomLoopWithStage(t *testing.T) {
 	}
 }
 
+func TestParseArgsRejectsCustomLoopWithStartStage(t *testing.T) {
+	_, ok := parseArgs([]string{"--goal", "写一个片段", "--validation", "检查是否有冲突", "--start-stage", "stage2"})
+	if ok {
+		t.Fatal("parse succeeded, want failure")
+	}
+}
+
 func TestParseArgsRejectsIncompleteCustomLoop(t *testing.T) {
 	_, ok := parseArgs([]string{"--goal", "写一个片段"})
 	if ok {
@@ -123,6 +147,13 @@ func TestParseArgsRejectsStageCommand(t *testing.T) {
 
 func TestParseArgsRejectsWorkflowWithoutSource(t *testing.T) {
 	_, ok := parseArgs([]string{"--workflow", "storyc"})
+	if ok {
+		t.Fatal("parse succeeded, want failure")
+	}
+}
+
+func TestParseArgsRejectsStage1WithoutSource(t *testing.T) {
+	_, ok := parseArgs([]string{"--workflow", "storyc", "--start-stage", "stage1"})
 	if ok {
 		t.Fatal("parse succeeded, want failure")
 	}

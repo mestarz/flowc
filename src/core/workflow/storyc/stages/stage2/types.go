@@ -34,31 +34,6 @@ type Evidence struct {
 	Confidence string `json:"confidence"`
 }
 
-type SourceInfo struct {
-	ID              string `json:"id"`
-	Path            string `json:"path"`
-	StartLine       int    `json:"startLine"`
-	EndLine         int    `json:"endLine"`
-	LineCount       int    `json:"lineCount"`
-	EstimatedTokens int    `json:"estimatedTokens"`
-}
-
-type MaterialDocument struct {
-	Category string     `json:"category"`
-	Name     string     `json:"name"`
-	FileName string     `json:"fileName"`
-	Content  string     `json:"content"`
-	Evidence []Evidence `json:"evidence"`
-}
-
-type StoryMaterialPack struct {
-	Project            string             `json:"project"`
-	Sources            []SourceInfo       `json:"sources"`
-	Documents          []MaterialDocument `json:"documents"`
-	OpenQuestions      []Question         `json:"openQuestions"`
-	ConfirmedDecisions []Decision         `json:"confirmedDecisions"`
-}
-
 // Blueprint 描述一个大粒度剧情阶段。
 type Blueprint struct {
 	ID            string          `json:"id"`

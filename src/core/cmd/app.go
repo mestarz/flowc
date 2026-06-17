@@ -73,7 +73,8 @@ func (a *App) Run(args []string) error {
 }
 
 func (a *App) printUsage() {
-	fmt.Fprintln(a.stdout(), "usage: storyc [--agent codex] [--model <模型>] [-ask] --workflow storyc --source <source...>")
+	fmt.Fprintln(a.stdout(), "usage: storyc [--agent codex] [--model <模型>] [-ask] --workflow storyc [--start-stage stage1|stage2|stage3] --source <source...>")
+	fmt.Fprintln(a.stdout(), "       storyc [--agent codex] [--model <模型>] [-ask] --workflow storyc --start-stage stage2|stage3")
 	fmt.Fprintln(a.stdout(), "       storyc [--agent codex] [--model <模型>] [-ask] --goal <目标> --validation <验证目标>")
 }
 
@@ -83,8 +84,9 @@ func (a *App) runWorkflow(config cliConfig) error {
 		return err
 	}
 	result, err := storyworkflow.Run(context.Background(), storyworkflow.Request{
-		WorkDir: workDir,
-		Sources: config.Sources,
+		WorkDir:    workDir,
+		Sources:    config.Sources,
+		StartStage: storyworkflow.StageID(config.StartStage),
 		NewAgent: func(stage string) agent.Agent {
 			return a.agent(stage, config.AgentName)
 		},

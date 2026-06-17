@@ -97,6 +97,38 @@ func TestWorkflowRunsFromCLI(t *testing.T) {
 	}
 }
 
+func TestWorkflowStartsFromStage3CLI(t *testing.T) {
+	dir := t.TempDir()
+	writeStage2Fixture(t, dir)
+
+	var stdout bytes.Buffer
+	var stages []string
+	app := App{
+		Stdin:        strings.NewReader(""),
+		Stdout:       &stdout,
+		Stderr:       io.Discard,
+		WorkDir:      dir,
+		MaxLoopTurns: 1,
+		NewAgent: func(stage string, agentName string, writer io.Writer) agent.Agent {
+			_ = agentName
+			_ = writer
+			stages = append(stages, stage)
+			return workflowCmdAgent{}
+		},
+	}
+
+	err := app.Run([]string{"--workflow", "storyc", "--start-stage", "stage3"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(stdout.String(), filepath.Join(".storyc", "stage3", "events", "event_drafts.json")) {
+		t.Fatalf("stdout missing final artifact:\n%s", stdout.String())
+	}
+	if strings.Join(stages, ",") != "stage3" {
+		t.Fatalf("stages = %#v", stages)
+	}
+}
+
 func TestCustomLoopAsksUserAndContinues(t *testing.T) {
 	scripted := &scriptedCmdAgent{replies: []string{
 		"draft 1",
@@ -154,6 +186,52 @@ RECOMMENDED_ANSWER:
 			t.Fatalf("model = %q, want gpt-5.4", model)
 		}
 	}
+}
+
+func writeStage2Fixture(t *testing.T, dir string) {
+	t.Helper()
+	stageDir := filepath.Join(dir, ".storyc", "stage2")
+	decisionDir := filepath.Join(stageDir, "decisions")
+	if err := os.MkdirAll(decisionDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(stageDir, "mainline_blueprint.yaml"), []byte(stage2BlueprintFixture()), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(stageDir, "blueprint_graph.json"), []byte(`{"nodes":[{"id":"BP_001","title":"公开审判","status":"ready"}],"edges":[]}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(decisionDir, "confirmed_decisions.json"), []byte("[]\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func stage2BlueprintFixture() string {
+	return `-
+  id: "BP_001"
+  title: "公开审判"
+  type: "mainline"
+  entry:
+    from: []
+  purpose: "建立主冲突"
+  coreConflict: "净化审判"
+  mustReveal:
+    - "薇蕾塔"
+  mustNotReveal: []
+  inputs:
+    requiredFacts:
+      - "fact_1"
+  exits: []
+  status: "ready"
+  evidence:
+    -
+      text: "公开审判"
+      source: "source.md"
+      lines:
+        - 1
+        - 1
+      confidence: "high"
+`
 }
 
 func TestAskUserPrintsSummaryAfterMarkerAndCleansQuestion(t *testing.T) {
