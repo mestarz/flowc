@@ -22,6 +22,7 @@ Agent 按 prompt 读取：
 
 ```text
 .storyc/stage2/blueprints/narrative_blueprint.md
+.storyc/stage2/blueprints/events/*.md
 ```
 
 Stage 3 不读取旧版 Stage 2 YAML、JSON 图谱或 decisions 目录。
@@ -29,7 +30,7 @@ Stage 3 不读取旧版 Stage 2 YAML、JSON 图谱或 decisions 目录。
 ## 执行流程
 
 ```text
-Agent 按 prompt 读取 Stage 2 Markdown 蓝图
+Agent 按 prompt 读取 Stage 2 Markdown 蓝图总览和事件文档
   ↓
 调用 loop.Engine
   ↓
@@ -98,7 +99,8 @@ RESULT: failed
 ## 边界约束
 
 - Stage 3 只生成事件草稿和剧情图，不修改 Stage 2 蓝图，不生成代码。
-- Stage 3 Go 编排层不预读 Stage 2 蓝图结构，只在 prompt 中指示 Agent 读取 Stage 2 Markdown 蓝图。
+- Stage 3 Go 编排层不预读 Stage 2 蓝图结构，只在 prompt 中指示 Agent 读取 Stage 2 Markdown 蓝图总览和事件文档。
+- Stage 3 以 `.storyc/stage2/blueprints/events/*.md` 作为蓝图事件正文来源，每个蓝图事件拆成一个单入单出或单入多出的自闭环事件组。
 - Stage 3 不读取 `.storyc/stage2/mainline_blueprint.yaml`、`.storyc/stage2/blueprint_graph.json` 或 `.storyc/stage2/decisions/`。
 - 业务规则写入 `goal.go` 和 `evaluation.go` 的自然语言 Prompt。
 - 稳定结构体保留在 `types.go`。

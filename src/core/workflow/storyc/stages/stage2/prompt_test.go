@@ -12,9 +12,16 @@ func TestBlueprintGoalIncludesStyleReference(t *testing.T) {
 	wants := []string{
 		"蓝图文档参考",
 		"不是 JSON",
+		"每个蓝图事件的独立 Markdown 文档",
+		"events/BP_002_public_trial.md",
+		"narrative_blueprint.md 总览要求",
+		"不要把所有蓝图事件正文合并写在 narrative_blueprint.md 中",
 		"BP_002_public_trial",
 		"公开净化审判",
 		"scope 描述大事件范围",
+		"floating_event",
+		"发生在什么事件之后",
+		"单入单出或单入多出的自闭环事件组",
 		"failureBranches",
 		"stage3Guidance",
 		"narrative_blueprint.md",
@@ -35,9 +42,15 @@ func TestBlueprintGoalIncludesStyleReference(t *testing.T) {
 func TestBlueprintEvaluationChecksBlueprintFormat(t *testing.T) {
 	prompt := BlueprintEvaluation{}.BuildPrompt(loop.EvaluationContext{})
 	wants := []string{
-		"蓝图文档",
+		"蓝图 Markdown 文档集合",
+		"每个蓝图事件是否都有独立 Markdown 文档",
+		"事件关联",
+		"循环依赖",
+		"单个事件文档是否完备",
+		"文档语言是否符合逻辑",
 		"大事件范围",
-		"成功、部分成功、失败走向",
+		"成功/部分成功/失败走向",
+		"单入单出或单入多出的自闭环事件组",
 		"Stage 1 稳定材料中找到证据",
 	}
 	for _, want := range wants {

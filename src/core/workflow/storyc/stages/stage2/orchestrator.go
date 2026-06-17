@@ -66,6 +66,7 @@ func stageDirs(workDir string) map[string]string {
 	return map[string]string{
 		"base":       base,
 		"blueprints": filepath.Join(base, "blueprints"),
+		"events":     filepath.Join(base, "blueprints", "events"),
 		"questions":  filepath.Join(base, "questions"),
 		"decisions":  filepath.Join(base, "decisions"),
 	}

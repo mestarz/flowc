@@ -13,12 +13,17 @@ func (e BlueprintEvaluation) BuildPrompt(ctx loop.EvaluationContext) string {
 	return `请审查 Stage 2 Narrative Blueprint 是否满足目标。
 
 检查重点：
-- 输出是否是蓝图文档，而不是 JSON 图结构或 Stage 3 事件节点清单。
+- 输出是否是蓝图 Markdown 文档集合，而不是 JSON 图结构或 Stage 3 事件节点清单。
+- narrative_blueprint.md 是否只是总览、阅读入口和事件索引，没有把所有事件正文合并在一个文件里。
+- 每个蓝图事件是否都有独立 Markdown 文档，且文档路径能从 narrative_blueprint.md 的事件索引找到。
 - 每个蓝图事件是否描述大事件范围，而不是细碎事件节点。
-- 每个蓝图事件是否写清参与者、核心冲突、必出内容、禁出内容。
-- 成功、部分成功、失败走向是否清晰，并能支撑后续剧情连接。
+- 每个蓝图事件是否写清参与者、核心冲突、必出内容、禁出内容、成功/部分成功/失败走向。
+- 每个蓝图事件是否写清事件关联：发生在什么事件之后、触发条件是什么；独立浮动事件是否明确标记 floating_event 并写清可插入条件。
+- 事件之间的前后关系是否清晰，是否存在循环依赖、跳跃、缺少前置条件、同一结果指向矛盾等问题。
+- 单个事件文档是否完备：scope、entry、participants、coreConflict、mustReveal、mustNotReveal、mustHappen、mustNotHappen、successCriteria、failureBranches、stage3Guidance、evidence 是否缺失关键信息。
+- 文档语言是否符合逻辑：是否存在自相矛盾、因果不成立、时间顺序不可能、角色行为不符合已知设定、概念前后用词不一致的问题。
 - failureBranches 是否描述失败原因和后续影响，而不是只写出口。
-- stage3Guidance 是否能指导 Stage 3 拆分事件节点，但没有直接替 Stage 3 生成事件。
+- stage3Guidance 是否能指导 Stage 3 拆成单入单出或单入多出的自闭环事件组，但没有直接替 Stage 3 生成事件节点。
 - 关键结论是否能从 Stage 1 稳定材料中找到证据。
 - 蓝图之间的前后关系是否符合剧情逻辑。
 - 是否忠实于 Stage 1 稳定材料包。
@@ -32,9 +37,10 @@ RESULT: pass 或 RESULT: needs_revision 或 RESULT: ask_user 或 RESULT: failed
 
 func (e BlueprintEvaluation) Metrics() []loop.ValidationMetric {
 	return []loop.ValidationMetric{
-		{Name: "蓝图范围", Description: "蓝图描述大事件范围，而不是细碎事件节点"},
-		{Name: "剧情约束", Description: "必出、禁出、成功和失败走向表达清晰"},
+		{Name: "文档拆分", Description: "总览只做索引，每个蓝图事件都有独立 Markdown 文档"},
+		{Name: "事件关联", Description: "事件前置关系、触发条件和浮动事件插入条件表达清晰且无矛盾"},
+		{Name: "事件完备", Description: "每个事件的大事件范围、参与者、冲突、必出禁出和分支走向完整"},
+		{Name: "逻辑语言", Description: "文档语言没有自相矛盾、因果不成立或时间顺序错误"},
 		{Name: "证据链", Description: "蓝图关键结论可追溯到 Stage 1 稳定材料"},
-		{Name: "连接关系", Description: "蓝图前后关系和失败分支符合剧情逻辑"},
 	}
 }
