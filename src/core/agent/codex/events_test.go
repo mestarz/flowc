@@ -6,6 +6,23 @@ import (
 	"testing"
 )
 
+type eventSink struct {
+	session string
+	label   string
+	text    string
+}
+
+func (s *eventSink) WriteCodexEvent(sessionID string, label string, text string) error {
+	s.session = sessionID
+	s.label = label
+	s.text = text
+	return nil
+}
+
+func (s *eventSink) Write(p []byte) (int, error) {
+	return len(p), nil
+}
+
 func TestEventWriterPrintsReadableProgress(t *testing.T) {
 	var output bytes.Buffer
 	writer := newEventWriter(&output)
@@ -68,6 +85,27 @@ func TestEventWriterWrapsLongToolLine(t *testing.T) {
 	text := output.String()
 	if !strings.Contains(text, "[TOOL]") || !strings.Contains(text, "\n        /usr/bin/bash") {
 		t.Fatalf("tool line was not wrapped with detail indent:\n%s", text)
+	}
+}
+
+func TestEventWriterSendsSessionToStructuredSink(t *testing.T) {
+	sink := &eventSink{}
+	writer := newEventWriter(sink)
+
+	_, err := writer.Write([]byte("{\"type\":\"session.created\",\"session_id\":\"session-1\"}\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = writer.Write([]byte("{\"type\":\"reasoning\",\"summary\":\"正在分析目录\"}\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if sink.session != "session-1" {
+		t.Fatalf("session = %q, want session-1", sink.session)
+	}
+	if sink.label != "PROC" || sink.text != "正在分析目录" {
+		t.Fatalf("event = %q %q, want PROC 正在分析目录", sink.label, sink.text)
 	}
 }
 

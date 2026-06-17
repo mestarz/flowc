@@ -27,10 +27,22 @@ type eventWriter struct {
 	writer  io.Writer
 	pending []byte
 	last    string
+	session string
 }
 
 func newEventWriter(writer io.Writer) *eventWriter {
 	return &eventWriter{writer: writer}
+}
+
+// EventSink 接收带 session 的 Codex 进度事件。
+type EventSink interface {
+	WriteCodexEvent(sessionID string, label string, text string) error
+}
+
+type eventDisplay struct {
+	Label string
+	Color string
+	Text  string
 }
 
 func (w *eventWriter) Write(p []byte) (int, error) {
@@ -54,15 +66,26 @@ func (w *eventWriter) applyLine(line []byte) {
 	if err := json.Unmarshal(line, &event); err != nil {
 		return
 	}
-	text := eventLine(event)
-	if text == "" || text == w.last {
+	if sessionID := stringValue(event["session_id"]); sessionID != "" {
+		w.session = sessionID
+	}
+	display := eventLine(event)
+	if display.Label == "" || display.Text == "" {
+		return
+	}
+	text := display.HumanLine()
+	if text == w.last {
 		return
 	}
 	w.last = text
+	if sink, ok := w.writer.(EventSink); ok {
+		_ = sink.WriteCodexEvent(w.session, display.Label, display.Text)
+		return
+	}
 	fmt.Fprintln(w.writer, text)
 }
 
-func eventLine(event map[string]any) string {
+func eventLine(event map[string]any) eventDisplay {
 	eventType := strings.ToLower(stringValue(event["type"]))
 	if item, ok := event["item"].(map[string]any); ok {
 		return itemEventLine(eventType, item)
@@ -70,57 +93,61 @@ func eventLine(event map[string]any) string {
 	state, _, toolName := eventStatus(event)
 	switch {
 	case isDoneEvent(eventType, strings.ToLower(stringValue(event["status"]))):
-		return eventTag("DONE", colorGreen) + " Codex 本轮任务结束"
+		return eventDisplay{Label: "DONE", Color: colorGreen, Text: "Codex 本轮任务结束"}
 	case state == "tool_calling":
 		if toolName != "" {
-			return blockLine("TOOL", colorCyan, toolName)
+			return eventDisplay{Label: "TOOL", Color: colorCyan, Text: toolName}
 		}
-		return eventTag("TOOL", colorCyan) + " 调用中"
+		return eventDisplay{Label: "TOOL", Color: colorCyan, Text: "调用中"}
 	case state == "replying":
 		if text := displayText(event); text != "" {
-			return eventTag("PROC", colorMagenta) + " " + text
+			return eventDisplay{Label: "PROC", Color: colorMagenta, Text: text}
 		}
-		return eventTag("PROC", colorMagenta) + " 生成中"
+		return eventDisplay{Label: "PROC", Color: colorMagenta, Text: "生成中"}
 	case state == "thinking":
 		if text := displayText(event); text != "" {
-			return eventTag("PROC", colorMagenta) + " " + text
+			return eventDisplay{Label: "PROC", Color: colorMagenta, Text: text}
 		}
-		return eventTag("PROC", colorMagenta) + " 推理中"
+		return eventDisplay{Label: "PROC", Color: colorMagenta, Text: "推理中"}
 	case eventType == "session.created":
 		if sessionID := stringValue(event["session_id"]); sessionID != "" {
-			return eventTag("SESS", colorGray) + " " + sessionID
+			return eventDisplay{Label: "SESS", Color: colorGray, Text: sessionID}
 		}
 	}
-	return ""
+	return eventDisplay{}
 }
 
-func itemEventLine(eventType string, item map[string]any) string {
+func itemEventLine(eventType string, item map[string]any) eventDisplay {
 	itemType := strings.ToLower(stringValue(item["type"]))
 	switch itemType {
 	case "command_execution":
 		command := stringValue(item["command"])
 		if eventType == "item.started" {
 			if command == "" {
-				return eventTag("TOOL", colorCyan) + " shell"
+				return eventDisplay{Label: "TOOL", Color: colorCyan, Text: "shell"}
 			}
-			return blockLine("TOOL", colorCyan, command)
+			return eventDisplay{Label: "TOOL", Color: colorCyan, Text: command}
 		}
 		if eventType == "item.completed" {
 			exitCode := exitCodeText(item["exit_code"])
-			return eventTag("DONE", colorGreen) + " tool exit=" + exitCode
+			return eventDisplay{Label: "DONE", Color: colorGreen, Text: "tool exit=" + exitCode}
 		}
 	case "agent_message":
 		if eventType == "item.completed" {
 			text := stringValue(item["text"])
 			if summary := summaryText(text); summary != "" {
-				return eventTag("PROC", colorMagenta) + " " + summary
+				return eventDisplay{Label: "PROC", Color: colorMagenta, Text: summary}
 			}
 			if text != "" {
-				return eventTag("PROC", colorMagenta) + " " + truncateDisplayText(stripSummary(text))
+				return eventDisplay{Label: "PROC", Color: colorMagenta, Text: truncateDisplayText(stripSummary(text))}
 			}
 		}
 	}
-	return ""
+	return eventDisplay{}
+}
+
+func (d eventDisplay) HumanLine() string {
+	return blockLine(d.Label, d.Color, d.Text)
 }
 
 func eventTag(label string, color string) string {

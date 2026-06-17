@@ -243,13 +243,17 @@ func (a *App) agent(stage string, agentName string) agent.Agent {
 
 func defaultAgent(stage string, agentName string, writer io.Writer) agent.Agent {
 	if agentName == "codex" {
+		eventWriter := writer
+		if scoped, ok := writer.(interface{ ScopedWriter(string) io.Writer }); ok {
+			eventWriter = scoped.ScopedWriter(stage)
+		}
 		client := codex.NewClient()
-		client.EventWriter = writer
+		client.EventWriter = eventWriter
 		return &statusAgent{
 			stage:     stage,
 			agentName: agentName,
 			inner:     client,
-			writer:    writer,
+			writer:    eventWriter,
 		}
 	}
 	panic("unknown agent: " + agentName)

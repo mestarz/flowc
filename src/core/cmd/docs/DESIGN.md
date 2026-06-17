@@ -68,7 +68,9 @@ storyc 控制流和自定义 Loop 功能共用同一套 stdin 交互逻辑。
 
 `cmd.Execute` 启动时会清空当前 shell 画面，进入 storyc 独占执行界面。
 
-界面信息写入 stderr，主要包括：
+界面信息写入 stderr。screen 会按 Agent scope 维护当前状态面板；每次收到新的 PROC/TOOL/DONE 事件后重绘当前屏幕，不在前端保留历史状态。完整事件历史追加写入 `.storyc/logs/ui_events.log`，用于事后排查。
+
+界面主要包括：
 
 ```text
 storyc 标题
@@ -88,7 +90,7 @@ Codex Agent 会在每次非工具回复开头输出：
 <summary>当前正在做什么</summary>
 ```
 
-界面只截取该 summary 作为当前处理内容。工具调用则从 Codex JSONL 的 `item.type=command_execution` 事件中读取命令、退出码和输出摘要。
+界面只截取该 summary 作为当前处理内容。工具调用则从 Codex JSONL 的 `item.type=command_execution` 事件中读取命令、退出码和输出摘要。Codex JSONL 中的 `session_id` 会随 PROC/TOOL/DONE 事件传入 screen，用于把并行 Agent 的状态归入各自面板。
 
 `ask_user` 进入人工输入时，若问题文本中包含 summary，命令界面会将其提升到 `ASK_USER` 标记行并去掉 XML 标签；正文按块展示开发者需要决策的问题：
 

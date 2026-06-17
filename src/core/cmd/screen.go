@@ -3,17 +3,41 @@ package cmd
 import (
 	"fmt"
 	"io"
+	"os"
+	"path/filepath"
+	"strings"
 	"sync"
 	"time"
 )
 
+const uiLogPath = ".storyc/logs/ui_events.log"
+
 type screen struct {
-	writer io.Writer
-	mu     sync.Mutex
+	writer    io.Writer
+	mu        sync.Mutex
+	started   bool
+	startedAt time.Time
+	panels    map[string]*screenPanel
+	order     []string
+}
+
+type screenPanel struct {
+	Scope   string
+	Session string
+	Task    string
+	Status  string
+	Label   string
+	Text    string
+	Updated time.Time
+}
+
+type scopedScreenWriter struct {
+	screen *screen
+	scope  string
 }
 
 func newScreen(writer io.Writer) *screen {
-	return &screen{writer: writer}
+	return &screen{writer: writer, panels: map[string]*screenPanel{}}
 }
 
 func (s *screen) Start() {
@@ -22,12 +46,9 @@ func (s *screen) Start() {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	fmt.Fprint(s.writer, "\x1b[2J\x1b[H")
-	fmt.Fprintln(s.writer, "storyc")
-	fmt.Fprintln(s.writer, "时间: "+time.Now().Format("2006-01-02 15:04:05"))
-	fmt.Fprintln(s.writer, "模式: 独占执行界面")
-	fmt.Fprintln(s.writer, "交互: 仅 ask_user 阶段读取输入")
-	fmt.Fprintln(s.writer, "")
+	s.started = true
+	s.startedAt = time.Now()
+	s.renderLocked()
 }
 
 func (s *screen) Finish() {
@@ -46,5 +67,165 @@ func (s *screen) Write(p []byte) (int, error) {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return s.writer.Write(p)
+	s.appendLogLocked("global", "", "TEXT", strings.TrimRight(string(p), "\n"))
+	if s.started {
+		fmt.Fprint(s.writer, string(p))
+	}
+	return len(p), nil
+}
+
+func (s *screen) ScopedWriter(scope string) io.Writer {
+	return scopedScreenWriter{screen: s, scope: scope}
+}
+
+func (w scopedScreenWriter) Write(p []byte) (int, error) {
+	w.screen.writeScoped(w.scope, string(p))
+	return len(p), nil
+}
+
+func (w scopedScreenWriter) WriteCodexEvent(sessionID string, label string, text string) error {
+	w.screen.writeEvent(w.scope, sessionID, label, text)
+	return nil
+}
+
+func (s *screen) writeScoped(scope string, text string) {
+	if s.writer == nil {
+		return
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, line := range strings.Split(strings.TrimRight(text, "\n"), "\n") {
+		s.appendLogLocked(scope, "", "TEXT", line)
+		if strings.TrimSpace(line) == "" {
+			continue
+		}
+		panel := s.panelLocked(scope)
+		switch {
+		case strings.Contains(line, "[EXEC]") || strings.Contains(line, "[CHECK]") || strings.Contains(line, "[LOOP]"):
+			panel.Task = strings.TrimSpace(stripANSI(line))
+		case strings.Contains(line, "[DONE]") || strings.Contains(line, "[FAIL]") || strings.Contains(line, "[TIME]"):
+			panel.Status = strings.TrimSpace(stripANSI(line))
+		default:
+			panel.Text = strings.TrimSpace(stripANSI(line))
+		}
+		panel.Updated = time.Now()
+	}
+	s.renderLocked()
+}
+
+func (s *screen) writeEvent(scope string, sessionID string, label string, text string) {
+	if s.writer == nil {
+		return
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	panel := s.panelLocked(scope)
+	if sessionID != "" {
+		panel.Session = sessionID
+	}
+	panel.Label = label
+	panel.Text = text
+	panel.Updated = time.Now()
+	s.appendLogLocked(scope, sessionID, label, text)
+	s.renderLocked()
+}
+
+func (s *screen) panelLocked(scope string) *screenPanel {
+	panel := s.panels[scope]
+	if panel != nil {
+		return panel
+	}
+	panel = &screenPanel{Scope: scope}
+	s.panels[scope] = panel
+	s.order = append(s.order, scope)
+	return panel
+}
+
+func (s *screen) renderLocked() {
+	if !s.started || s.writer == nil {
+		return
+	}
+	fmt.Fprint(s.writer, "\x1b[2J\x1b[H")
+	fmt.Fprintln(s.writer, "storyc")
+	fmt.Fprintln(s.writer, "时间: "+s.startedAt.Format("2006-01-02 15:04:05"))
+	fmt.Fprintln(s.writer, "模式: 独占执行界面")
+	fmt.Fprintln(s.writer, "交互: 仅 ask_user 阶段读取输入")
+	fmt.Fprintln(s.writer, "日志: "+uiLogPath)
+	fmt.Fprintln(s.writer, "")
+	for _, scope := range s.order {
+		panel := s.panels[scope]
+		fmt.Fprintln(s.writer, "["+panel.Scope+"]")
+		if panel.Task != "" {
+			fmt.Fprintln(s.writer, "  "+panel.Task)
+		}
+		if panel.Session != "" {
+			fmt.Fprintln(s.writer, "  "+color("[SESS]", ansiGray)+" "+panel.Session)
+		}
+		if panel.Label != "" || panel.Text != "" {
+			label := panel.Label
+			if label == "" {
+				label = "PROC"
+			}
+			fmt.Fprintln(s.writer, "  "+color("["+label+"]", labelColor(label))+" "+panel.Text)
+		}
+		if panel.Status != "" {
+			fmt.Fprintln(s.writer, "  "+panel.Status)
+		}
+		if !panel.Updated.IsZero() {
+			fmt.Fprintln(s.writer, "  "+color("[AT]", ansiGray)+" "+panel.Updated.Format("15:04:05"))
+		}
+		fmt.Fprintln(s.writer, "")
+	}
+}
+
+func (s *screen) appendLogLocked(scope string, sessionID string, label string, text string) {
+	if strings.TrimSpace(text) == "" {
+		return
+	}
+	if err := os.MkdirAll(filepath.Dir(uiLogPath), 0o755); err != nil {
+		return
+	}
+	line := fmt.Sprintf("%s scope=%s session=%s label=%s text=%s\n", time.Now().Format(time.RFC3339), scope, sessionID, label, strings.ReplaceAll(text, "\n", "\\n"))
+	file, err := os.OpenFile(uiLogPath, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644)
+	if err != nil {
+		return
+	}
+	defer file.Close()
+	_, _ = file.WriteString(line)
+}
+
+func labelColor(label string) string {
+	switch label {
+	case "TOOL":
+		return ansiCyan
+	case "DONE":
+		return ansiGreen
+	case "SESS":
+		return ansiGray
+	default:
+		return ansiBlue
+	}
+}
+
+func stripANSI(text string) string {
+	var builder strings.Builder
+	inEscape := false
+	for index := 0; index < len(text); index++ {
+		ch := text[index]
+		if inEscape {
+			if ch == '[' {
+				continue
+			}
+			if ch >= '@' && ch <= '~' {
+				inEscape = false
+			}
+			continue
+		}
+		if ch == 0x1b {
+			inEscape = true
+			continue
+		}
+		builder.WriteByte(ch)
+	}
+	return builder.String()
 }
