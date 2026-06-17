@@ -27,6 +27,7 @@ Agent 按 prompt 读取：
 .storyc/stage1/material_pack/story_material_pack.yaml
 .storyc/stage1/material_pack/characters/
 .storyc/stage1/material_pack/world/
+.storyc/stage1/material_pack/events/
 .storyc/stage1/material_pack/evidence/evidence_index.json
 ```
 

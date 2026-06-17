@@ -31,7 +31,7 @@ func writeFinalOutputs(dirs map[string]string, pack StoryMaterialPack) error {
 	if err := os.WriteFile(filepath.Join(dirs["decisions"], "decision_log.md"), []byte(decisionLog(pack.ConfirmedDecisions)), 0o644); err != nil {
 		return err
 	}
-	if err := os.WriteFile(filepath.Join(dirs["material_pack"], "conflict_report.md"), []byte("# Stage 1 Conflict Report\n\n文档型材料包不再单独输出冲突报告，冲突应整理进 characters/world 文档或 open_questions。\n"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(dirs["material_pack"], "conflict_report.md"), []byte("# Stage 1 Conflict Report\n\n文档型材料包不再单独输出冲突报告，冲突应整理进 characters/world/events 文档或 open_questions。\n"), 0o644); err != nil {
 		return err
 	}
 	if err := os.WriteFile(filepath.Join(dirs["material_pack"], "validation_report.md"), []byte(validationReport(pack)), 0o644); err != nil {
@@ -56,7 +56,7 @@ func normalizePackSlices(pack *StoryMaterialPack) {
 }
 
 func writeMarkdownMaterialPack(baseDir string, pack StoryMaterialPack) error {
-	for _, dir := range []string{"characters", "world", "evidence"} {
+	for _, dir := range []string{"characters", "world", "events", "evidence"} {
 		if err := os.MkdirAll(filepath.Join(baseDir, dir), 0o755); err != nil {
 			return err
 		}
@@ -80,10 +80,11 @@ func materialPackReadme(pack StoryMaterialPack) string {
 	var builder strings.Builder
 	builder.WriteString("# Story Material Pack\n\n")
 	builder.WriteString("## 项目概述\n\n")
-	builder.WriteString("本材料包由 Stage 1 自动整理生成，用 Markdown 文档沉淀人物角色与世界背景设定。\n\n")
+	builder.WriteString("本材料包由 Stage 1 自动整理生成，用 Markdown 文档沉淀人物角色、世界背景设定与具体故事设定。\n\n")
 	builder.WriteString("## 目录\n\n")
 	builder.WriteString("- [characters/](characters/)：人物角色材料汇总\n")
 	builder.WriteString("- [world/](world/)：世界背景与设定汇总\n")
+	builder.WriteString("- [events/](events/)：具体故事、剧情片段与关键经历汇总\n")
 	builder.WriteString("- [evidence/coverage_report.md](evidence/coverage_report.md)：证据覆盖报告\n")
 	builder.WriteString("- [evidence/evidence_index.json](evidence/evidence_index.json)：机器可读证据索引\n\n")
 	builder.WriteString("## 生成范围\n\n")
@@ -91,7 +92,7 @@ func materialPackReadme(pack StoryMaterialPack) string {
 	builder.WriteString(fmt.Sprintf("- 文档数量：%d\n", len(pack.Documents)))
 	builder.WriteString(fmt.Sprintf("- 待开发者确认问题数量：%d\n\n", len(pack.OpenQuestions)))
 	builder.WriteString("## 使用说明\n\n")
-	builder.WriteString("Stage 2 应优先读取 characters/ 与 world/ 中的 Markdown 文档，并通过 evidence/ 追溯来源。\n")
+	builder.WriteString("Stage 2 应优先读取 characters/、world/ 与 events/ 中的 Markdown 文档，并通过 evidence/ 追溯来源。\n")
 	return builder.String()
 }
 
@@ -103,11 +104,13 @@ func materialPackManifest(pack StoryMaterialPack) map[string]any {
 		"directories": map[string]string{
 			"characters": "characters/",
 			"world":      "world/",
+			"events":     "events/",
 			"evidence":   "evidence/",
 		},
 		"stage2EntryFiles": []string{
 			"characters/",
 			"world/",
+			"events/",
 			"evidence/evidence_index.json",
 		},
 	}
@@ -115,7 +118,7 @@ func materialPackManifest(pack StoryMaterialPack) map[string]any {
 
 func writeDocumentDirs(baseDir string, documents []MaterialDocument) error {
 	for _, document := range documents {
-		if document.Category != "characters" && document.Category != "world" {
+		if document.Category != "characters" && document.Category != "world" && document.Category != "events" {
 			continue
 		}
 		fileName := document.FileName

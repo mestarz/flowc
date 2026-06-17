@@ -120,6 +120,7 @@ func (g BlueprintGoal) BuildPrompt(ctx loop.GoalContext) string {
 	builder.WriteString("- .storyc/stage1/material_pack/story_material_pack.yaml\n")
 	builder.WriteString("- .storyc/stage1/material_pack/characters/\n")
 	builder.WriteString("- .storyc/stage1/material_pack/world/\n")
+	builder.WriteString("- .storyc/stage1/material_pack/events/\n")
 	builder.WriteString("- .storyc/stage1/material_pack/evidence/evidence_index.json\n\n")
 	builder.WriteString("不要读取 Stage 1 的审计或过程产物：\n")
 	builder.WriteString("- .storyc/stage1/decisions/\n")

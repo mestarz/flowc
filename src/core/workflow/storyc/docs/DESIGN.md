@@ -35,7 +35,7 @@ storyc --workflow storyc --start-stage stage2
 storyc --workflow storyc --start-stage stage3
 ```
 
-`source` 传入 Stage 1。Stage 1 对原始输入类型不做限制，但会整理为 `characters/` 与 `world/` Markdown 材料文档。Stage 2 读取 Stage 1 文档型材料包，Stage 3 读取 Stage 2 产物。
+`source` 传入 Stage 1。Stage 1 对原始输入类型不做限制，但会整理为 `characters/`、`world/` 与 `events/` Markdown 材料文档。Stage 2 读取 Stage 1 文档型材料包，Stage 3 读取 Stage 2 产物。
 
 Stage 2 的蓝图目标由 workflow 内置：
 

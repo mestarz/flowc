@@ -4,7 +4,7 @@
 
 Stage 1 输出文档型 Story Material Pack。
 
-原始输入不限制文件类型；整理后的稳定产物只输出 Markdown 材料文档。当前稳定分类只有 `characters` 与 `world`。
+原始输入不限制文件类型；整理后的稳定产物只输出 Markdown 材料文档。当前稳定分类为 `characters`、`world` 与 `events`。
 
 ## 中间产物
 
@@ -64,19 +64,20 @@ JSON 顶层结构：
 
 ```json
 {
-  "category": "characters",
-  "name": "艾伦",
-  "fileName": "艾伦.md",
-  "content": "# 艾伦\n\n## 第一幕目标\n\n...",
+  "category": "events",
+  "name": "公开净化审判",
+  "fileName": "公开净化审判.md",
+  "content": "# 公开净化审判\n\n## 事件经过\n\n...",
   "evidence": []
 }
 ```
 
 约束：
 
-- `category` 只能是 `characters` 或 `world`。
+- `category` 只能是 `characters`、`world` 或 `events`。
 - `content` 必须是完整 Markdown 文档，以一级标题开头。
-- 非 characters/world 的输入只能作为 evidence 来源，不生成最终材料文档。
+- `events` 用于收集具体故事、剧情片段、关键经历和已发生冲突，供 Stage 2 生成蓝图参考。
+- 非 characters/world/events 的输入只能作为 evidence 来源，不生成最终材料文档。
 
 ## 稳定产物
 
@@ -93,6 +94,8 @@ JSON 顶层结构：
     *.md
   world/
     *.md
+  events/
+    *.md
   evidence/
     evidence_index.json
     coverage_report.md
@@ -102,4 +105,4 @@ JSON 顶层结构：
 .storyc/stage1/decisions/decision_log.md
 ```
 
-`conflict_report.md` 仅保留兼容入口；文档型材料包的冲突内容应沉淀进 `characters/`、`world/` 或 `open_questions.json`。
+`conflict_report.md` 仅保留兼容入口；文档型材料包的冲突内容应沉淀进 `characters/`、`world/`、`events/` 或 `open_questions.json`。

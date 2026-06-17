@@ -12,11 +12,12 @@ func TestMaterialPackPromptIncludesStrictSchema(t *testing.T) {
 
 	for _, want := range []string{
 		"documents",
-		"characters|world",
+		"characters|world|events",
 		"content 必须是完整 Markdown 文本",
-		"不要输出 characters、world、facts",
+		"不要输出 characters、world、events、facts",
 		"project 必须是字符串",
 		"Evidence 必须是对象",
+		"具体故事",
 	} {
 		if !strings.Contains(prompt, want) {
 			t.Fatalf("prompt missing %q:\n%s", want, prompt)
@@ -31,7 +32,7 @@ func TestMaterialPackEvaluationRejectsLooseSchema(t *testing.T) {
 		"严格符合 StoryMaterialPack JSON 结构",
 		"禁止把 project 写成对象",
 		"禁止把 evidence 写成",
-		"禁止用 facts、characters、world",
+		"禁止用 facts、characters、world、events",
 	} {
 		if !strings.Contains(prompt, want) {
 			t.Fatalf("evaluation prompt missing %q:\n%s", want, prompt)

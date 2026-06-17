@@ -84,14 +84,15 @@ confirmedDecisions
 metadata
 ```
 
-`documents` 只输出两类：
+`documents` 只输出三类：
 
 ```text
 characters
 world
+events
 ```
 
-原始输入不限制文件类型，但最终材料包只生成 Markdown 材料文档。非 characters/world 的输入只能作为证据来源，不生成最终分类目录。
+原始输入不限制文件类型，但最终材料包只生成 Markdown 材料文档。非 characters/world/events 的输入只能作为证据来源，不生成最终分类目录。
 
 Evaluation 输出 Markdown，并保留最小机器标记：
 
@@ -118,6 +119,7 @@ RESULT: failed
 .storyc/stage1/material_pack/manifest.json
 .storyc/stage1/material_pack/characters/*.md
 .storyc/stage1/material_pack/world/*.md
+.storyc/stage1/material_pack/events/*.md
 .storyc/stage1/material_pack/evidence/evidence_index.json
 .storyc/stage1/material_pack/evidence/coverage_report.md
 .storyc/stage1/questions/open_questions.json

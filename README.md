@@ -87,6 +87,7 @@ Stage 2 的目标由 `storyc` 控制流内置：基于 Stage 1 材料包生成�
 .storyc/stage1/material_pack/validation_report.md
 .storyc/stage1/material_pack/characters/*.md
 .storyc/stage1/material_pack/world/*.md
+.storyc/stage1/material_pack/events/*.md
 .storyc/stage1/material_pack/evidence/evidence_index.json
 .storyc/stage1/material_pack/evidence/coverage_report.md
 .storyc/stage1/chunks/manifest.json

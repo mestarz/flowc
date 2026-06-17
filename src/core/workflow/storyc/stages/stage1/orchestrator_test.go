@@ -22,13 +22,22 @@ func (a fakeAgent) Run(ctx context.Context, req agent.TaskRequest) (*agent.TaskR
 	}
 	if strings.Contains(req.Prompt, "合并所有 chunk") {
 		data := `{
-			"documents": [{
-				"category": "characters",
-				"name": "薇蕾塔",
-				"fileName": "薇蕾塔.md",
-				"content": "# 薇蕾塔\n\n## 核心定位\n\n不能被写成普通求救者。",
-				"evidence": [{"text":"薇蕾塔不能被写成普通求救者","source":"src_001","lines":[1,1],"confidence":"high"}]
-			}]
+			"documents": [
+				{
+					"category": "characters",
+					"name": "薇蕾塔",
+					"fileName": "薇蕾塔.md",
+					"content": "# 薇蕾塔\n\n## 核心定位\n\n不能被写成普通求救者。",
+					"evidence": [{"text":"薇蕾塔不能被写成普通求救者","source":"src_001","lines":[1,1],"confidence":"high"}]
+				},
+				{
+					"category": "events",
+					"name": "求救信息",
+					"fileName": "求救信息.md",
+					"content": "# 求救信息\n\n## 事件经过\n\n薇蕾塔向玩家发出求救信息。",
+					"evidence": [{"text":"薇蕾塔不能被写成普通求救者","source":"src_001","lines":[1,1],"confidence":"high"}]
+				}
+			]
 		}`
 		return &agent.TaskResult{LastMessage: data}, os.WriteFile(filepath.Join(req.OutputDir, "story_material_pack.json"), []byte(data), 0o644)
 	}
@@ -70,6 +79,7 @@ func TestRunWritesStage1Outputs(t *testing.T) {
 	assertFileContains(t, result.OpenQuestionPath, `[]`)
 	assertFileContains(t, filepath.Join(dir, ".storyc", "stage1", "material_pack", "README.md"), `# Story Material Pack`)
 	assertFileContains(t, filepath.Join(dir, ".storyc", "stage1", "material_pack", "characters", "薇蕾塔.md"), `不能被写成普通求救者`)
+	assertFileContains(t, filepath.Join(dir, ".storyc", "stage1", "material_pack", "events", "求救信息.md"), `薇蕾塔向玩家发出求救信息`)
 	assertFileContains(t, filepath.Join(dir, ".storyc", "stage1", "chunks", "manifest.json"), `chunk_001`)
 	assertFileContains(t, filepath.Join(dir, ".storyc", "runs", WorkflowID, "round_001", "loop_decision.md"), `DECISION: done`)
 }
