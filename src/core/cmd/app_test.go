@@ -94,6 +94,18 @@ func (a waterfallCmdAgent) Status(ctx context.Context, req agent.StatusRequest) 
 	return &agent.AgentStatus{SessionID: req.SessionID, State: agent.AgentStateDone}, nil
 }
 
+type stageNameWriter struct {
+	names map[string]string
+}
+
+func (w *stageNameWriter) Write(p []byte) (int, error) {
+	return len(p), nil
+}
+
+func (w *stageNameWriter) SetStageNames(names map[string]string) {
+	w.names = names
+}
+
 func TestWorkflowRunsFromCLI(t *testing.T) {
 	dir := t.TempDir()
 	sourcePath := filepath.Join(dir, "source.md")
@@ -103,10 +115,11 @@ func TestWorkflowRunsFromCLI(t *testing.T) {
 
 	var stdout bytes.Buffer
 	var stages []string
+	stderr := &stageNameWriter{}
 	app := App{
 		Stdin:        strings.NewReader(""),
 		Stdout:       &stdout,
-		Stderr:       io.Discard,
+		Stderr:       stderr,
 		WorkDir:      dir,
 		MaxLoopTurns: 1,
 		NewAgent: func(stage string, agentName string, writer io.Writer) agent.Agent {
@@ -127,6 +140,9 @@ func TestWorkflowRunsFromCLI(t *testing.T) {
 	if strings.Join(stages, ",") != "stage1:chunk_001,stage1:merge,stage2,stage3" {
 		t.Fatalf("stages = %#v", stages)
 	}
+	if stderr.names["stage1"] != "材料整理" || stderr.names["stage2"] != "叙事蓝图" || stderr.names["stage3"] != "事件图生成" {
+		t.Fatalf("stage names = %#v", stderr.names)
+	}
 }
 
 func TestWorkflowStartsFromStage3CLI(t *testing.T) {
@@ -135,10 +151,11 @@ func TestWorkflowStartsFromStage3CLI(t *testing.T) {
 
 	var stdout bytes.Buffer
 	var stages []string
+	stderr := &stageNameWriter{}
 	app := App{
 		Stdin:        strings.NewReader(""),
 		Stdout:       &stdout,
-		Stderr:       io.Discard,
+		Stderr:       stderr,
 		WorkDir:      dir,
 		MaxLoopTurns: 1,
 		NewAgent: func(stage string, agentName string, writer io.Writer) agent.Agent {
@@ -159,6 +176,9 @@ func TestWorkflowStartsFromStage3CLI(t *testing.T) {
 	if strings.Join(stages, ",") != "stage3" {
 		t.Fatalf("stages = %#v", stages)
 	}
+	if stderr.names["stage3"] != "事件图生成" {
+		t.Fatalf("stage names = %#v", stderr.names)
+	}
 }
 
 func TestWaterfallWorkflowRunsFromCLI(t *testing.T) {
@@ -166,10 +186,11 @@ func TestWaterfallWorkflowRunsFromCLI(t *testing.T) {
 
 	var stdout bytes.Buffer
 	var stages []string
+	stderr := &stageNameWriter{}
 	app := App{
 		Stdin:        strings.NewReader(""),
 		Stdout:       &stdout,
-		Stderr:       io.Discard,
+		Stderr:       stderr,
 		WorkDir:      dir,
 		MaxLoopTurns: 1,
 		NewAgent: func(stage string, agentName string, writer io.Writer) agent.Agent {
@@ -189,6 +210,9 @@ func TestWaterfallWorkflowRunsFromCLI(t *testing.T) {
 	}
 	if strings.Join(stages, ",") != "stage1,stage2,stage3,stage4,stage5,stage6" {
 		t.Fatalf("stages = %#v", stages)
+	}
+	if stderr.names["stage1"] != "需求整理" || stderr.names["stage6"] != "交付整理" {
+		t.Fatalf("stage names = %#v", stderr.names)
 	}
 }
 
@@ -211,10 +235,11 @@ RECOMMENDED_ANSWER:
 		"DECISION: done\n\nREASON:\n已满足。",
 	}}
 	var stdout bytes.Buffer
+	stderr := &stageNameWriter{}
 	app := App{
 		Stdin:        strings.NewReader("冷静克制\n"),
 		Stdout:       &stdout,
-		Stderr:       io.Discard,
+		Stderr:       stderr,
 		WorkDir:      t.TempDir(),
 		MaxLoopTurns: 2,
 		NewAgent: func(stage string, agentName string, writer io.Writer) agent.Agent {
@@ -234,6 +259,9 @@ RECOMMENDED_ANSWER:
 	}
 	if !strings.Contains(stdout.String(), "done") {
 		t.Fatalf("stdout missing final action:\n%s", stdout.String())
+	}
+	if stderr.names["custom"] != "自定义循环" {
+		t.Fatalf("stage names = %#v", stderr.names)
 	}
 	if len(scripted.prompts) != 6 {
 		t.Fatalf("prompts = %d, want 6", len(scripted.prompts))

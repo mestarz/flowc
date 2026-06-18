@@ -90,6 +90,11 @@ func (a *App) runStoryWorkflow(config cliConfig) error {
 	if err != nil {
 		return err
 	}
+	a.setStageNames(map[string]string{
+		"stage1": "材料整理",
+		"stage2": "叙事蓝图",
+		"stage3": "事件图生成",
+	})
 	result, err := storyworkflow.Run(context.Background(), storyworkflow.Request{
 		WorkDir:    workDir,
 		Sources:    config.Sources,
@@ -114,6 +119,14 @@ func (a *App) runWaterfallWorkflow(config cliConfig) error {
 	if err != nil {
 		return err
 	}
+	a.setStageNames(map[string]string{
+		"stage1": "需求整理",
+		"stage2": "方案设计",
+		"stage3": "任务拆分",
+		"stage4": "代码实现",
+		"stage5": "验证检查",
+		"stage6": "交付整理",
+	})
 	result, err := waterfallworkflow.Run(context.Background(), waterfallworkflow.Request{
 		WorkDir:    workDir,
 		Sources:    config.Sources,
@@ -138,6 +151,9 @@ func (a *App) runCustomLoop(config cliConfig) error {
 	if err != nil {
 		return err
 	}
+	a.setStageNames(map[string]string{
+		"custom": "自定义循环",
+	})
 	outputDir := filepath.Join(workDir, ".storyc", "custom_loop")
 	if err := os.MkdirAll(outputDir, 0o755); err != nil {
 		return err
@@ -270,6 +286,12 @@ func (a *App) agent(stage string, agentName string) agent.Agent {
 		factory = defaultAgent
 	}
 	return factory(stage, agentName, a.stderr())
+}
+
+func (a *App) setStageNames(names map[string]string) {
+	if titled, ok := a.stderr().(interface{ SetStageNames(map[string]string) }); ok {
+		titled.SetStageNames(names)
+	}
 }
 
 func defaultAgent(stage string, agentName string, writer io.Writer) agent.Agent {

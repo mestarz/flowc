@@ -87,7 +87,7 @@ storyc 控制流和自定义 Loop 功能共用同一套 stdin 交互逻辑。
 
 `cmd.Execute` 启动时会清空当前 shell 画面，进入 storyc 独占执行界面。
 
-界面信息写入 stderr。screen 会按 Agent scope 维护当前状态面板；每次收到新的 PROC/TOOL/DONE 事件后重绘当前屏幕，不在前端保留历史状态。完整事件历史追加写入 `.storyc/logs/ui_events.log`，用于事后排查。
+界面信息写入 stderr。screen 会按 Agent scope 维护当前状态面板；每次收到新的 PROC/TOOL/DONE 事件后重绘当前屏幕。界面只展示 PROC 历史，不展示 TOOL/DONE；TOOL/DONE 仍写入 `.storyc/logs/ui_events.log`，用于事后排查。窗口标题展示 stage 标识和 stage 名称，scope 中的子任务名追加在标题末尾。
 
 界面主要包括：
 
@@ -95,9 +95,8 @@ storyc 控制流和自定义 Loop 功能共用同一套 stdin 交互逻辑。
 storyc 标题
 执行时间
 运行模式
-EXEC/CHECK/LOOP 三类 Agent 调用区块
-PROC/TOOL/DONE 等事件标签
-当前处理摘要、工具调用、工具输出摘要、回复、完成和失败状态
+Agent scope 分组窗口
+PROC 处理历史
 ask_user 问题与输入提示
 ```
 
@@ -109,7 +108,7 @@ Codex Agent 会在每次非工具回复开头输出：
 <summary>当前正在做什么</summary>
 ```
 
-界面只截取该 summary 作为当前处理内容。工具调用则从 Codex JSONL 的 `item.type=command_execution` 事件中读取命令、退出码和输出摘要。Codex JSONL 中的 `session_id` 会随 PROC/TOOL/DONE 事件传入 screen，用于把并行 Agent 的状态归入各自面板。
+界面只截取该 summary 作为当前处理内容，并按 scope 保留每条 PROC 历史。工具调用则从 Codex JSONL 的 `item.type=command_execution` 事件中读取命令、退出码和输出摘要，并写入日志但不在界面展示。Codex JSONL 中的 `session_id` 会随 PROC/TOOL/DONE 事件传入 screen，用于把并行 Agent 的状态归入各自面板。
 
 `ask_user` 进入人工输入时，若问题文本中包含 summary，命令界面会将其提升到 `ASK_USER` 标记行并去掉 XML 标签；正文按块展示开发者需要决策的问题：
 
@@ -127,12 +126,15 @@ ASK_USER [SUMMARY] 正在确认需要人工决策的问题。
 界面使用 ANSI 颜色和短标签保持清晰，不使用 emoji：
 
 ```text
-[EXEC] 目标生成 Agent
-[CHECK] 验证 Agent
-[LOOP] 循环决策 Agent
-  [PROC] 当前处理摘要
-  [TOOL] 当前工具调用
-  [DONE] 工具或本轮结束
+[stage1:chunk_001]
+  [✓] 已完成处理摘要
+  [⟳] 当前处理摘要
 ```
 
-`TOOL` 内容较长时自动改为多行块，后续行使用统一缩进，避免长命令撑开终端宽度。工具执行结果不打印到界面，只显示退出码。
+实际渲染时，标题会转换为：
+
+```text
+[stage1] 材料整理 chunk_001
+```
+
+每条新的 PROC 会将同一 scope 下已有 PROC 标记为完成；DONE 事件会将当前 PROC 标记为完成。session、工具调用和工具执行结果不打印到界面。

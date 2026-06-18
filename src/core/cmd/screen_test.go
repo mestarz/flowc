@@ -23,6 +23,7 @@ func TestScreenRendersCurrentPanelAndWritesLog(t *testing.T) {
 	})
 	var output bytes.Buffer
 	screen := newScreen(&output)
+	screen.SetStageNames(map[string]string{"stage1": "材料整理"})
 	screen.Start()
 
 	writer := screen.ScopedWriter("stage1:chunk_001")
@@ -35,24 +36,35 @@ func TestScreenRendersCurrentPanelAndWritesLog(t *testing.T) {
 		if err := sink.WriteCodexEvent("session-1", "PROC", "正在分析第二段"); err != nil {
 			t.Fatal(err)
 		}
+		if err := sink.WriteCodexEvent("session-1", "TOOL", "pwd"); err != nil {
+			t.Fatal(err)
+		}
+		if err := sink.WriteCodexEvent("session-1", "DONE", "Codex 本轮任务结束"); err != nil {
+			t.Fatal(err)
+		}
 	} else {
 		t.Fatal("scoped writer does not support codex events")
 	}
 
 	text := output.String()
-	if !strings.Contains(text, "stage1:chunk_001") || !strings.Contains(text, "session-1") {
-		t.Fatalf("screen missing panel or session:\n%s", text)
+	if !strings.Contains(text, "[stage1] 材料整理 chunk_001") {
+		t.Fatalf("screen missing panel:\n%s", text)
 	}
 	lastClear := strings.LastIndex(text, "\x1b[2J\x1b[H")
 	if lastClear == -1 {
 		t.Fatalf("screen did not redraw:\n%s", text)
 	}
 	current := text[lastClear:]
-	if strings.Contains(current, "正在分析第一段") {
-		t.Fatalf("current screen should not keep old proc:\n%s", current)
+	visible := stripANSI(current)
+	for _, want := range []string{"[✓] 正在分析第一段", "[✓] 正在分析第二段"} {
+		if !strings.Contains(visible, want) {
+			t.Fatalf("current screen missing %q:\n%s", want, visible)
+		}
 	}
-	if !strings.Contains(current, "正在分析第二段") {
-		t.Fatalf("current screen missing latest proc:\n%s", current)
+	for _, unwanted := range []string{"[SESS]", "session-1", "[TOOL]", "pwd", "[DONE]", "Codex 本轮任务结束", "[AT]"} {
+		if strings.Contains(visible, unwanted) {
+			t.Fatalf("current screen should not show %q:\n%s", unwanted, visible)
+		}
 	}
 
 	logData, err := os.ReadFile(filepath.FromSlash(uiLogPath))
@@ -60,10 +72,55 @@ func TestScreenRendersCurrentPanelAndWritesLog(t *testing.T) {
 		t.Fatal(err)
 	}
 	logText := string(logData)
-	for _, want := range []string{"正在分析第一段", "正在分析第二段", "session=session-1"} {
+	for _, want := range []string{"正在分析第一段", "正在分析第二段", "pwd", "Codex 本轮任务结束", "session=session-1"} {
 		if !strings.Contains(logText, want) {
 			t.Fatalf("log missing %q:\n%s", want, logText)
 		}
+	}
+}
+
+func TestScreenMarksActiveProc(t *testing.T) {
+	var output bytes.Buffer
+	screen := newScreen(&output)
+	screen.Start()
+
+	writer := screen.ScopedWriter("stage1:chunk_001")
+	sink := writer.(interface {
+		WriteCodexEvent(sessionID string, label string, text string) error
+	})
+	if err := sink.WriteCodexEvent("session-1", "PROC", "正在分析第一段"); err != nil {
+		t.Fatal(err)
+	}
+	if err := sink.WriteCodexEvent("session-1", "PROC", "正在分析第二段"); err != nil {
+		t.Fatal(err)
+	}
+
+	text := output.String()
+	current := text[strings.LastIndex(text, "\x1b[2J\x1b[H"):]
+	visible := stripANSI(current)
+	for _, want := range []string{"[✓] 正在分析第一段", "[⟳] 正在分析第二段"} {
+		if !strings.Contains(visible, want) {
+			t.Fatalf("current screen missing %q:\n%s", want, visible)
+		}
+	}
+}
+
+func TestScreenUsesScopeAsTitleWithoutStageName(t *testing.T) {
+	var output bytes.Buffer
+	screen := newScreen(&output)
+	screen.Start()
+
+	writer := screen.ScopedWriter("custom")
+	sink := writer.(interface {
+		WriteCodexEvent(sessionID string, label string, text string) error
+	})
+	if err := sink.WriteCodexEvent("session-1", "PROC", "正在处理"); err != nil {
+		t.Fatal(err)
+	}
+
+	text := stripANSI(output.String())
+	if !strings.Contains(text, "[custom]") {
+		t.Fatalf("screen missing custom title:\n%s", text)
 	}
 }
 

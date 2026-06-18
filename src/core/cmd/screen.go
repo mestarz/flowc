@@ -19,6 +19,7 @@ type screen struct {
 	startedAt time.Time
 	panels    map[string]*screenPanel
 	order     []string
+	stageName map[string]string
 }
 
 type screenPanel struct {
@@ -28,7 +29,13 @@ type screenPanel struct {
 	Status  string
 	Label   string
 	Text    string
+	Procs   []screenProc
 	Updated time.Time
+}
+
+type screenProc struct {
+	Text string
+	Done bool
 }
 
 type scopedScreenWriter struct {
@@ -37,7 +44,16 @@ type scopedScreenWriter struct {
 }
 
 func newScreen(writer io.Writer) *screen {
-	return &screen{writer: writer, panels: map[string]*screenPanel{}}
+	return &screen{writer: writer, panels: map[string]*screenPanel{}, stageName: map[string]string{}}
+}
+
+func (s *screen) SetStageNames(names map[string]string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.stageName = names
+	if s.started {
+		s.renderLocked()
+	}
 }
 
 func (s *screen) Start() {
@@ -123,8 +139,15 @@ func (s *screen) writeEvent(scope string, sessionID string, label string, text s
 	if sessionID != "" {
 		panel.Session = sessionID
 	}
-	panel.Label = label
-	panel.Text = text
+	switch label {
+	case "PROC":
+		panel.completeActiveProc()
+		panel.Procs = append(panel.Procs, screenProc{Text: text})
+		panel.Label = label
+		panel.Text = text
+	case "DONE":
+		panel.completeActiveProc()
+	}
 	panel.Updated = time.Now()
 	s.appendLogLocked(scope, sessionID, label, text)
 	s.renderLocked()
@@ -154,27 +177,41 @@ func (s *screen) renderLocked() {
 	fmt.Fprintln(s.writer, "")
 	for _, scope := range s.order {
 		panel := s.panels[scope]
-		fmt.Fprintln(s.writer, "["+panel.Scope+"]")
-		if panel.Task != "" {
-			fmt.Fprintln(s.writer, "  "+panel.Task)
-		}
-		if panel.Session != "" {
-			fmt.Fprintln(s.writer, "  "+color("[SESS]", ansiGray)+" "+panel.Session)
-		}
-		if panel.Label != "" || panel.Text != "" {
-			label := panel.Label
-			if label == "" {
-				label = "PROC"
+		fmt.Fprintln(s.writer, s.panelTitle(panel.Scope))
+		for _, proc := range panel.Procs {
+			prefix := color("[⟳]", ansiBlue)
+			if proc.Done {
+				prefix = color("[✓]", ansiGreen)
 			}
-			fmt.Fprintln(s.writer, "  "+color("["+label+"]", labelColor(label))+" "+panel.Text)
-		}
-		if panel.Status != "" {
-			fmt.Fprintln(s.writer, "  "+panel.Status)
-		}
-		if !panel.Updated.IsZero() {
-			fmt.Fprintln(s.writer, "  "+color("[AT]", ansiGray)+" "+panel.Updated.Format("15:04:05"))
+			fmt.Fprintln(s.writer, "  "+prefix+" "+proc.Text)
 		}
 		fmt.Fprintln(s.writer, "")
+	}
+}
+
+func (s *screen) panelTitle(scope string) string {
+	stage, detail := splitScope(scope)
+	title := "[" + stage + "]"
+	if name := s.stageName[stage]; name != "" {
+		title += " " + name
+	}
+	if detail != "" {
+		title += " " + detail
+	}
+	return title
+}
+
+func splitScope(scope string) (string, string) {
+	stage, detail, ok := strings.Cut(scope, ":")
+	if ok {
+		return stage, detail
+	}
+	return scope, ""
+}
+
+func (p *screenPanel) completeActiveProc() {
+	for index := range p.Procs {
+		p.Procs[index].Done = true
 	}
 }
 
