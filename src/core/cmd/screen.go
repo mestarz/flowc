@@ -26,6 +26,7 @@ type screenPanel struct {
 	Scope   string
 	Session string
 	Task    string
+	Phase   string
 	Status  string
 	Label   string
 	Text    string
@@ -34,8 +35,9 @@ type screenPanel struct {
 }
 
 type screenProc struct {
-	Text string
-	Done bool
+	Phase string
+	Text  string
+	Done  bool
 }
 
 type scopedScreenWriter struct {
@@ -119,6 +121,7 @@ func (s *screen) writeScoped(scope string, text string) {
 		switch {
 		case strings.Contains(line, "[EXEC]") || strings.Contains(line, "[CHECK]") || strings.Contains(line, "[LOOP]"):
 			panel.Task = strings.TrimSpace(stripANSI(line))
+			panel.Phase = taskLinePhase(panel.Task)
 		case strings.Contains(line, "[DONE]") || strings.Contains(line, "[FAIL]") || strings.Contains(line, "[TIME]"):
 			panel.Status = strings.TrimSpace(stripANSI(line))
 		default:
@@ -142,7 +145,7 @@ func (s *screen) writeEvent(scope string, sessionID string, label string, text s
 	switch label {
 	case "PROC":
 		panel.completeActiveProc()
-		panel.Procs = append(panel.Procs, screenProc{Text: text})
+		panel.Procs = append(panel.Procs, screenProc{Phase: panel.procPhase(), Text: text})
 		panel.Label = label
 		panel.Text = text
 	case "DONE":
@@ -178,12 +181,19 @@ func (s *screen) renderLocked() {
 	for _, scope := range s.order {
 		panel := s.panels[scope]
 		fmt.Fprintln(s.writer, s.panelTitle(panel.Scope))
-		for _, proc := range panel.Procs {
-			prefix := color("[⟳]", ansiBlue)
-			if proc.Done {
-				prefix = color("[✓]", ansiGreen)
+		for _, phase := range screenPhaseOrder() {
+			procs := panel.phaseProcs(phase)
+			if len(procs) == 0 {
+				continue
 			}
-			fmt.Fprintln(s.writer, "  "+prefix+" "+proc.Text)
+			fmt.Fprintln(s.writer, "  "+screenPhaseTitle(phase))
+			for _, proc := range procs {
+				prefix := color("[⟳]", ansiBlue)
+				if proc.Done {
+					prefix = color("[✓]", ansiGreen)
+				}
+				fmt.Fprintln(s.writer, "    "+prefix+" "+proc.Text)
+			}
 		}
 		fmt.Fprintln(s.writer, "")
 	}
@@ -212,6 +222,49 @@ func splitScope(scope string) (string, string) {
 func (p *screenPanel) completeActiveProc() {
 	for index := range p.Procs {
 		p.Procs[index].Done = true
+	}
+}
+
+func (p *screenPanel) procPhase() string {
+	if p.Phase != "" {
+		return p.Phase
+	}
+	return "exec"
+}
+
+func (p *screenPanel) phaseProcs(phase string) []screenProc {
+	var procs []screenProc
+	for _, proc := range p.Procs {
+		if proc.Phase == phase || proc.Phase == "" && phase == "exec" {
+			procs = append(procs, proc)
+		}
+	}
+	return procs
+}
+
+func taskLinePhase(text string) string {
+	switch {
+	case strings.Contains(text, "[CHECK]"):
+		return "check"
+	case strings.Contains(text, "[LOOP]"):
+		return "loop"
+	default:
+		return "exec"
+	}
+}
+
+func screenPhaseOrder() []string {
+	return []string{"exec", "check", "loop"}
+}
+
+func screenPhaseTitle(phase string) string {
+	switch phase {
+	case "check":
+		return color("[验证]", ansiCyan)
+	case "loop":
+		return color("[Loop]", ansiBlue)
+	default:
+		return color("[生成]", ansiGreen)
 	}
 }
 

@@ -343,10 +343,13 @@ DECISION: ask_user`,
 	if strings.Contains(out, "<summary>") || strings.Contains(out, "</summary>") {
 		t.Fatalf("stdout should hide summary tags:\n%s", out)
 	}
-	for _, want := range []string{"[REASON]", "[QUESTION]", "[SUGGEST]", "[INPUT]"} {
+	for _, want := range []string{"[REASON]", "[QUESTION]", "[SUGGEST]", "[INPUT]", "[ANSWER]"} {
 		if !strings.Contains(out, want) {
 			t.Fatalf("stdout missing %s block:\n%s", want, out)
 		}
+	}
+	if !strings.Contains(stripANSI(out), "[ANSWER] analysis-summary") {
+		t.Fatalf("stdout missing marked answer:\n%s", out)
 	}
 	if !strings.Contains(out, "[INVALID]") {
 		t.Fatalf("stdout missing empty input warning:\n%s", out)

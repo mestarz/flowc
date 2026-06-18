@@ -213,6 +213,7 @@ func (a *App) askUser(ctx context.Context, req loop.UserInputRequest) (string, e
 		}
 		answer = strings.TrimSpace(answer)
 		if answer != "" {
+			fmt.Fprintln(a.stdout(), "  "+color("[ANSWER]", ansiGreen)+" "+answer)
 			return answer, nil
 		}
 		if err != nil {

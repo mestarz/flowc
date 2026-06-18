@@ -56,7 +56,7 @@ func TestScreenRendersCurrentPanelAndWritesLog(t *testing.T) {
 	}
 	current := text[lastClear:]
 	visible := stripANSI(current)
-	for _, want := range []string{"[✓] 正在分析第一段", "[✓] 正在分析第二段"} {
+	for _, want := range []string{"[生成]", "[✓] 正在分析第一段", "[✓] 正在分析第二段"} {
 		if !strings.Contains(visible, want) {
 			t.Fatalf("current screen missing %q:\n%s", want, visible)
 		}
@@ -98,10 +98,53 @@ func TestScreenMarksActiveProc(t *testing.T) {
 	text := output.String()
 	current := text[strings.LastIndex(text, "\x1b[2J\x1b[H"):]
 	visible := stripANSI(current)
-	for _, want := range []string{"[✓] 正在分析第一段", "[⟳] 正在分析第二段"} {
+	for _, want := range []string{"[生成]", "[✓] 正在分析第一段", "[⟳] 正在分析第二段"} {
 		if !strings.Contains(visible, want) {
 			t.Fatalf("current screen missing %q:\n%s", want, visible)
 		}
+	}
+}
+
+func TestScreenGroupsProcByLoopPhase(t *testing.T) {
+	var output bytes.Buffer
+	screen := newScreen(&output)
+	screen.Start()
+
+	writer := screen.ScopedWriter("stage2")
+	sink := writer.(interface {
+		WriteCodexEvent(sessionID string, label string, text string) error
+	})
+	_, _ = writer.Write([]byte(color("[EXEC]", ansiCyan) + " stage2 blueprint #1 agent=codex\n"))
+	if err := sink.WriteCodexEvent("session-1", "PROC", "正在生成蓝图"); err != nil {
+		t.Fatal(err)
+	}
+	_, _ = writer.Write([]byte(color("[DONE]", ansiGreen) + " 1s session=session-1\n"))
+	_, _ = writer.Write([]byte(color("[CHECK]", ansiCyan) + " stage2 evaluation #2 agent=codex\n"))
+	if err := sink.WriteCodexEvent("session-2", "PROC", "正在验证蓝图"); err != nil {
+		t.Fatal(err)
+	}
+	_, _ = writer.Write([]byte(color("[LOOP]", ansiCyan) + " stage2 loop-decision #3 agent=codex\n"))
+	if err := sink.WriteCodexEvent("session-3", "PROC", "正在判断是否继续"); err != nil {
+		t.Fatal(err)
+	}
+
+	text := output.String()
+	current := text[strings.LastIndex(text, "\x1b[2J\x1b[H"):]
+	visible := stripANSI(current)
+	for _, want := range []string{
+		"[生成]",
+		"[✓] 正在生成蓝图",
+		"[验证]",
+		"[✓] 正在验证蓝图",
+		"[Loop]",
+		"[⟳] 正在判断是否继续",
+	} {
+		if !strings.Contains(visible, want) {
+			t.Fatalf("current screen missing %q:\n%s", want, visible)
+		}
+	}
+	if strings.Index(visible, "[生成]") > strings.Index(visible, "[验证]") || strings.Index(visible, "[验证]") > strings.Index(visible, "[Loop]") {
+		t.Fatalf("phase order is wrong:\n%s", visible)
 	}
 }
 

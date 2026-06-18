@@ -89,6 +89,16 @@ storyc 控制流和自定义 Loop 功能共用同一套 stdin 交互逻辑。
 
 界面信息写入 stderr。screen 会按 Agent scope 维护当前状态面板；每次收到新的 PROC/TOOL/DONE 事件后重绘当前屏幕。界面只展示 PROC 历史，不展示 TOOL/DONE；TOOL/DONE 仍写入 `.storyc/logs/ui_events.log`，用于事后排查。窗口标题展示 stage 标识和 stage 名称，scope 中的子任务名追加在标题末尾。
 
+同一 scope 内的 PROC 历史会按小循环角色分组展示：
+
+```text
+[生成] Goal Agent 的生成或修正过程
+[验证] Evaluation Agent 的审查过程
+[Loop] Loop Decision Agent 的循环决策过程
+```
+
+screen 通过 statusAgent 写入的 `[EXEC]`、`[CHECK]`、`[LOOP]` 行确定当前分组；后续 PROC 自动归入该分组。
+
 界面主要包括：
 
 ```text
@@ -121,14 +131,17 @@ ASK_USER [SUMMARY] 正在确认需要人工决策的问题。
   [SUGGEST]
     建议答案或可选方案。
   [INPUT] >
+  [ANSWER] 开发者输入的回答。
 ```
 
 界面使用 ANSI 颜色和短标签保持清晰，不使用 emoji：
 
 ```text
 [stage1:chunk_001]
-  [✓] 已完成处理摘要
-  [⟳] 当前处理摘要
+  [生成]
+    [✓] 已完成处理摘要
+  [验证]
+    [⟳] 当前处理摘要
 ```
 
 实际渲染时，标题会转换为：
