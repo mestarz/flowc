@@ -8,6 +8,10 @@ import (
 	"testing"
 )
 
+const testEnterAlternateScreen = "\x1b[?1049h"
+const testExitAlternateScreen = "\x1b[?1049l"
+const testClearScreen = "\x1b[2J\x1b[H"
+
 func TestScreenRendersCurrentPanelAndWritesLog(t *testing.T) {
 	currentDir, err := os.Getwd()
 	if err != nil {
@@ -25,8 +29,8 @@ func TestScreenRendersCurrentPanelAndWritesLog(t *testing.T) {
 	screen := newScreen(&output)
 	screen.SetStageNames(map[string]string{"stage1": "材料整理"})
 	screen.Start()
-	if !strings.Contains(output.String(), enterAlternateScreen) {
-		t.Fatalf("screen should enter alternate screen:\n%s", output.String())
+	if strings.Contains(output.String(), testEnterAlternateScreen) {
+		t.Fatalf("screen should not enter alternate screen:\n%s", output.String())
 	}
 
 	writer := screen.ScopedWriter("stage1:chunk_001")
@@ -53,15 +57,13 @@ func TestScreenRendersCurrentPanelAndWritesLog(t *testing.T) {
 	if !strings.Contains(text, "[stage1] 材料整理 chunk_001") {
 		t.Fatalf("screen missing panel:\n%s", text)
 	}
-	lastClear := strings.LastIndex(text, "\x1b[2J\x1b[H")
-	if lastClear == -1 {
-		t.Fatalf("screen did not redraw:\n%s", text)
+	if strings.Contains(text, testClearScreen) {
+		t.Fatalf("screen should not clear and redraw full frames:\n%s", text)
 	}
-	current := text[lastClear:]
-	visible := stripANSI(current)
-	for _, want := range []string{"[生成]", "[✓] 正在分析第一段", "[✓] 正在分析第二段"} {
+	visible := stripANSI(text)
+	for _, want := range []string{"[生成]", "[⟳] 正在分析第一段", "[✓] 正在分析第一段", "[⟳] 正在分析第二段", "[✓] 正在分析第二段"} {
 		if !strings.Contains(visible, want) {
-			t.Fatalf("current screen missing %q:\n%s", want, visible)
+			t.Fatalf("screen missing %q:\n%s", want, visible)
 		}
 	}
 	for _, unwanted := range []string{"[SESS]", "session-1", "[TOOL]", "pwd", "[DONE]", "Codex 本轮任务结束", "[AT]"} {
@@ -99,11 +101,10 @@ func TestScreenMarksActiveProc(t *testing.T) {
 	}
 
 	text := output.String()
-	current := text[strings.LastIndex(text, "\x1b[2J\x1b[H"):]
-	visible := stripANSI(current)
+	visible := stripANSI(text)
 	for _, want := range []string{"[生成]", "[✓] 正在分析第一段", "[⟳] 正在分析第二段"} {
 		if !strings.Contains(visible, want) {
-			t.Fatalf("current screen missing %q:\n%s", want, visible)
+			t.Fatalf("screen missing %q:\n%s", want, visible)
 		}
 	}
 }
@@ -132,18 +133,19 @@ func TestScreenGroupsProcByLoopPhase(t *testing.T) {
 	}
 
 	text := output.String()
-	current := text[strings.LastIndex(text, "\x1b[2J\x1b[H"):]
-	visible := stripANSI(current)
+	visible := stripANSI(text)
 	for _, want := range []string{
 		"[生成]",
+		"[⟳] 正在生成蓝图",
 		"[✓] 正在生成蓝图",
 		"[验证]",
+		"[⟳] 正在验证蓝图",
 		"[✓] 正在验证蓝图",
 		"[Loop]",
 		"[⟳] 正在判断是否继续",
 	} {
 		if !strings.Contains(visible, want) {
-			t.Fatalf("current screen missing %q:\n%s", want, visible)
+			t.Fatalf("screen missing %q:\n%s", want, visible)
 		}
 	}
 	if strings.Index(visible, "[生成]") > strings.Index(visible, "[验证]") || strings.Index(visible, "[验证]") > strings.Index(visible, "[Loop]") {
@@ -151,20 +153,32 @@ func TestScreenGroupsProcByLoopPhase(t *testing.T) {
 	}
 }
 
-func TestScreenLeavesAlternateScreenOnFinish(t *testing.T) {
+func TestScreenFinishesInScrollableScreen(t *testing.T) {
 	var output bytes.Buffer
 	screen := newScreen(&output)
 	screen.Start()
 	screen.Finish()
 
 	text := output.String()
-	for _, want := range []string{enterAlternateScreen, exitAlternateScreen, "flowc 结束"} {
+	if strings.Contains(text, testEnterAlternateScreen) || strings.Contains(text, testExitAlternateScreen) {
+		t.Fatalf("screen should not use alternate screen:\n%s", text)
+	}
+	for _, want := range []string{"flowc", "flowc 结束"} {
 		if !strings.Contains(text, want) {
 			t.Fatalf("screen output missing %q:\n%s", want, text)
 		}
 	}
-	if strings.Index(text, exitAlternateScreen) > strings.Index(text, "flowc 结束") {
-		t.Fatalf("screen should leave alternate screen before final message:\n%s", text)
+}
+
+func TestScreenShowsNoticeAtBottom(t *testing.T) {
+	var output bytes.Buffer
+	screen := newScreen(&output)
+	screen.Start()
+	screen.ShowNotice("已收到 Ctrl+C，再按一次 Ctrl+C 强制退出。")
+
+	visible := stripANSI(output.String())
+	if !strings.Contains(visible, "已收到 Ctrl+C，再按一次 Ctrl+C 强制退出。") {
+		t.Fatalf("screen missing notice:\n%s", visible)
 	}
 }
 

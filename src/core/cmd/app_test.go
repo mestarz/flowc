@@ -3,11 +3,13 @@ package cmd
 import (
 	"bytes"
 	"context"
+	"errors"
 	"io"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"flowc/core/agent"
 	"flowc/core/loop"
@@ -63,6 +65,35 @@ func (a workflowCmdAgent) Run(ctx context.Context, req agent.TaskRequest) (*agen
 func (a workflowCmdAgent) Status(ctx context.Context, req agent.StatusRequest) (*agent.AgentStatus, error) {
 	_ = ctx
 	return &agent.AgentStatus{SessionID: req.SessionID, State: agent.AgentStateDone}, nil
+}
+
+func TestInterruptHandlerRequiresTwoCtrlC(t *testing.T) {
+	var output bytes.Buffer
+	screen := newScreen(&output)
+	screen.Start()
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	signals := make(chan os.Signal, 2)
+	stop := watchInterrupts(signals, screen, cancel)
+	defer stop()
+
+	signals <- os.Interrupt
+	time.Sleep(20 * time.Millisecond)
+	if ctx.Err() != nil {
+		t.Fatal("context canceled after first Ctrl+C")
+	}
+	if !strings.Contains(output.String(), "再按一次 Ctrl+C 强制退出") {
+		t.Fatalf("first Ctrl+C should show exit hint:\n%s", output.String())
+	}
+
+	signals <- os.Interrupt
+	deadline := time.Now().Add(time.Second)
+	for ctx.Err() == nil && time.Now().Before(deadline) {
+		time.Sleep(10 * time.Millisecond)
+	}
+	if ctx.Err() == nil {
+		t.Fatal("context was not canceled after second Ctrl+C")
+	}
 }
 
 type waterfallCmdAgent struct{}
@@ -363,6 +394,28 @@ DECISION: ask_user`,
 	}
 	if !strings.Contains(out, "请确认总结目录应该叫什么名字。") {
 		t.Fatalf("stdout missing core question:\n%s", out)
+	}
+}
+
+func TestAskUserReturnsWhenContextCanceled(t *testing.T) {
+	var stdout bytes.Buffer
+	reader, writer := io.Pipe()
+	defer writer.Close()
+	defer reader.Close()
+	app := App{
+		Stdin:  reader,
+		Stdout: &stdout,
+		Stderr: io.Discard,
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+
+	_, err := app.askUser(ctx, loop.UserInputRequest{Question: "是否继续？"})
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("err = %v, want context.Canceled", err)
+	}
+	if !strings.Contains(stdout.String(), "[INPUT]") {
+		t.Fatalf("stdout missing input prompt:\n%s", stdout.String())
 	}
 }
 

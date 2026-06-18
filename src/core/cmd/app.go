@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"os/signal"
 	"path/filepath"
 	"strings"
 
@@ -28,6 +29,7 @@ type App struct {
 	WorkDir      string
 	NewAgent     agentFactory
 	MaxLoopTurns int
+	Context      context.Context
 	input        *bufio.Reader
 }
 
@@ -36,6 +38,10 @@ func Execute(args []string, stdin io.Reader, stdout io.Writer, stderr io.Writer)
 	screen := newScreen(stderr)
 	screen.Start()
 	defer screen.Finish()
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	stopInterrupts := installInterruptHandler(screen, cancel)
+	defer stopInterrupts()
 
 	app := App{
 		Stdin:        stdin,
@@ -43,6 +49,7 @@ func Execute(args []string, stdin io.Reader, stdout io.Writer, stderr io.Writer)
 		Stderr:       screen,
 		NewAgent:     defaultAgent,
 		MaxLoopTurns: 3,
+		Context:      ctx,
 	}
 	err := app.Run(args)
 	if err != nil {
@@ -102,7 +109,7 @@ func (a *App) runStoryWorkflow(config cliConfig) error {
 		return err
 	}
 	a.setStageNames(storyworkflow.StageDisplayNames())
-	result, err := storyworkflow.Run(context.Background(), storyworkflow.Request{
+	result, err := storyworkflow.Run(a.context(), storyworkflow.Request{
 		WorkDir:    workDir,
 		Sources:    config.Sources,
 		StartStage: storyworkflow.StageID(config.StartStage),
@@ -127,7 +134,7 @@ func (a *App) runWaterfallWorkflow(config cliConfig) error {
 		return err
 	}
 	a.setStageNames(waterfallworkflow.StageDisplayNames())
-	result, err := waterfallworkflow.Run(context.Background(), waterfallworkflow.Request{
+	result, err := waterfallworkflow.Run(a.context(), waterfallworkflow.Request{
 		WorkDir:    workDir,
 		Sources:    config.Sources,
 		StartStage: waterfallworkflow.StageID(config.StartStage),
@@ -166,7 +173,7 @@ func (a *App) runCustomLoop(config cliConfig) error {
 		MaxIteration:    a.maxLoopTurns(),
 		UserInput:       a.askUser,
 		AskUser:         config.Ask,
-	}.Run(context.Background(), loop.RunRequest{
+	}.Run(a.context(), loop.RunRequest{
 		Goal:       customGoal{Text: config.Goal},
 		Evaluation: customEvaluation{Text: config.Validation},
 		WorkflowID: customWorkflowID,
@@ -190,7 +197,6 @@ func (a *App) runCustomLoop(config cliConfig) error {
 }
 
 func (a *App) askUser(ctx context.Context, req loop.UserInputRequest) (string, error) {
-	_ = ctx
 	summary := askUserSummary(req)
 	if summary != "" {
 		fmt.Fprintln(a.stdout(), "ASK_USER "+color("[SUMMARY]", ansiCyan)+" "+summary)
@@ -208,7 +214,7 @@ func (a *App) askUser(ctx context.Context, req loop.UserInputRequest) (string, e
 	}
 	for {
 		fmt.Fprint(a.stdout(), color("[INPUT]", ansiGreen)+" > ")
-		answer, err := a.inputReader().ReadString('\n')
+		answer, err := a.readInputLine(ctx)
 		if err != nil && !errors.Is(err, io.EOF) {
 			return "", err
 		}
@@ -221,6 +227,24 @@ func (a *App) askUser(ctx context.Context, req loop.UserInputRequest) (string, e
 			return "", err
 		}
 		fmt.Fprintln(a.stdout(), "  "+color("[INVALID]", ansiRed)+" 请输入非空回答。")
+	}
+}
+
+func (a *App) readInputLine(ctx context.Context) (string, error) {
+	type inputResult struct {
+		text string
+		err  error
+	}
+	result := make(chan inputResult, 1)
+	go func() {
+		text, err := a.inputReader().ReadString('\n')
+		result <- inputResult{text: text, err: err}
+	}()
+	select {
+	case <-ctx.Done():
+		return "", ctx.Err()
+	case item := <-result:
+		return item.text, item.err
 	}
 }
 
@@ -328,6 +352,13 @@ func (a *App) maxLoopTurns() int {
 	return 3
 }
 
+func (a *App) context() context.Context {
+	if a.Context != nil {
+		return a.Context
+	}
+	return context.Background()
+}
+
 func (a *App) stdin() io.Reader {
 	if a.Stdin != nil {
 		return a.Stdin
@@ -355,4 +386,39 @@ func (a *App) inputReader() *bufio.Reader {
 	}
 	a.input = bufio.NewReader(a.stdin())
 	return a.input
+}
+
+func installInterruptHandler(screen *screen, cancel context.CancelFunc) func() {
+	signals := make(chan os.Signal, 2)
+	signal.Notify(signals, os.Interrupt)
+	stop := watchInterrupts(signals, screen, cancel)
+	return func() {
+		signal.Stop(signals)
+		stop()
+	}
+}
+
+func watchInterrupts(signals <-chan os.Signal, screen *screen, cancel context.CancelFunc) func() {
+	done := make(chan struct{})
+	go func() {
+		interrupts := 0
+		for {
+			select {
+			case <-done:
+				return
+			case <-signals:
+				interrupts++
+				if interrupts == 1 {
+					screen.ShowNotice("已收到 Ctrl+C，再按一次 Ctrl+C 强制退出。")
+					continue
+				}
+				screen.ShowNotice("正在强制退出...")
+				cancel()
+				return
+			}
+		}
+	}()
+	return func() {
+		close(done)
+	}
 }

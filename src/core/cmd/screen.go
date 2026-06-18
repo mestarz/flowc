@@ -12,18 +12,17 @@ import (
 
 const uiLogPath = ".flowc/logs/ui_events.log"
 
-const enterAlternateScreen = "\x1b[?1049h"
-const exitAlternateScreen = "\x1b[?1049l"
-const clearScreen = "\x1b[2J\x1b[H"
-
 type screen struct {
-	writer    io.Writer
-	mu        sync.Mutex
-	started   bool
-	startedAt time.Time
-	panels    map[string]*screenPanel
-	order     []string
-	stageName map[string]string
+	writer         io.Writer
+	mu             sync.Mutex
+	started        bool
+	startedAt      time.Time
+	headerRendered bool
+	panels         map[string]*screenPanel
+	order          []string
+	stageName      map[string]string
+	notice         string
+	renderedNotice string
 }
 
 type screenPanel struct {
@@ -39,9 +38,11 @@ type screenPanel struct {
 }
 
 type screenProc struct {
-	Phase string
-	Text  string
-	Done  bool
+	Phase           string
+	Text            string
+	Done            bool
+	StartedRendered bool
+	DoneRendered    bool
 }
 
 type scopedScreenWriter struct {
@@ -57,9 +58,6 @@ func (s *screen) SetStageNames(names map[string]string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.stageName = names
-	if s.started {
-		s.renderLocked()
-	}
 }
 
 func (s *screen) Start() {
@@ -70,7 +68,6 @@ func (s *screen) Start() {
 	defer s.mu.Unlock()
 	s.started = true
 	s.startedAt = time.Now()
-	fmt.Fprint(s.writer, enterAlternateScreen)
 	s.renderLocked()
 }
 
@@ -80,11 +77,18 @@ func (s *screen) Finish() {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.started {
-		fmt.Fprint(s.writer, exitAlternateScreen)
-		s.started = false
-	}
+	s.started = false
 	fmt.Fprintln(s.writer, "flowc 结束")
+}
+
+func (s *screen) ShowNotice(text string) {
+	if s.writer == nil {
+		return
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.notice = text
+	s.renderLocked()
 }
 
 func (s *screen) Write(p []byte) (int, error) {
@@ -179,32 +183,44 @@ func (s *screen) renderLocked() {
 	if !s.started || s.writer == nil {
 		return
 	}
-	fmt.Fprint(s.writer, clearScreen)
-	fmt.Fprintln(s.writer, "flowc")
-	fmt.Fprintln(s.writer, "时间: "+s.startedAt.Format("2006-01-02 15:04:05"))
-	fmt.Fprintln(s.writer, "模式: 独占执行界面")
-	fmt.Fprintln(s.writer, "交互: 仅 ask_user 阶段读取输入")
-	fmt.Fprintln(s.writer, "日志: "+uiLogPath)
-	fmt.Fprintln(s.writer, "")
+	if !s.headerRendered {
+		fmt.Fprintln(s.writer, "flowc")
+		fmt.Fprintln(s.writer, "时间: "+s.startedAt.Format("2006-01-02 15:04:05"))
+		fmt.Fprintln(s.writer, "模式: 普通终端滚动界面")
+		fmt.Fprintln(s.writer, "交互: ask_user 阶段读取输入；两次 Ctrl+C 强制退出")
+		fmt.Fprintln(s.writer, "日志: "+uiLogPath)
+		fmt.Fprintln(s.writer, "")
+		s.headerRendered = true
+	}
 	for _, scope := range s.order {
 		panel := s.panels[scope]
-		fmt.Fprintln(s.writer, s.panelTitle(panel.Scope))
-		for _, phase := range screenPhaseOrder() {
-			procs := panel.phaseProcs(phase)
-			if len(procs) == 0 {
-				continue
-			}
-			fmt.Fprintln(s.writer, "  "+screenPhaseTitle(phase))
-			for _, proc := range procs {
-				prefix := color("[⟳]", ansiBlue)
-				if proc.Done {
-					prefix = color("[✓]", ansiGreen)
-				}
-				fmt.Fprintln(s.writer, "    "+prefix+" "+proc.Text)
-			}
-		}
-		fmt.Fprintln(s.writer, "")
+		s.renderPanelIncrementalLocked(panel)
 	}
+	if s.notice != "" && s.notice != s.renderedNotice {
+		fmt.Fprintln(s.writer, s.notice)
+		s.renderedNotice = s.notice
+	}
+}
+
+func (s *screen) renderPanelIncrementalLocked(panel *screenPanel) {
+	for index := range panel.Procs {
+		proc := &panel.Procs[index]
+		if !proc.StartedRendered {
+			s.renderProcLocked(panel, proc.Phase, color("[⟳]", ansiBlue), proc.Text)
+			proc.StartedRendered = true
+		}
+		if proc.Done && !proc.DoneRendered {
+			s.renderProcLocked(panel, proc.Phase, color("[✓]", ansiGreen), proc.Text)
+			proc.DoneRendered = true
+		}
+	}
+}
+
+func (s *screen) renderProcLocked(panel *screenPanel, phase string, prefix string, text string) {
+	fmt.Fprintln(s.writer, s.panelTitle(panel.Scope))
+	fmt.Fprintln(s.writer, "  "+screenPhaseTitle(phase))
+	fmt.Fprintln(s.writer, "    "+prefix+" "+text)
+	fmt.Fprintln(s.writer, "")
 }
 
 func (s *screen) panelTitle(scope string) string {

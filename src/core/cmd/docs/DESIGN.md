@@ -88,9 +88,11 @@ workflow 控制流和自定义 Loop 功能共用同一套 stdin 交互逻辑。
 
 ## 5. 终端界面
 
-`cmd.Execute` 启动时会进入终端 alternate screen，使用临时屏幕承载 flowc 独占执行界面。screen 每次重绘只更新 alternate screen，不向普通 scrollback 追加重复帧；执行结束时退出 alternate screen，再在普通缓冲区打印 `flowc 结束`。
+`cmd.Execute` 启动时使用普通终端屏幕承载 flowc 执行界面，不进入 alternate screen，保留终端 scrollback，便于开发者上下滚动查看较长状态内容。screen 使用增量绘制：每次只追加新的状态变化，不清屏、不整屏重画，避免 scrollback 中出现重复仪表盘帧；执行结束时打印 `flowc 结束`。
 
-界面信息写入 stderr。screen 会按 Agent scope 维护当前状态面板；每次收到新的 PROC/TOOL/DONE 事件后重绘当前屏幕。界面只展示 PROC 历史，不展示 TOOL/DONE；TOOL/DONE 仍写入 `.flowc/logs/ui_events.log`，用于事后排查。窗口标题展示 stage 标识和 stage 名称，scope 中的子任务名追加在标题末尾。
+界面信息写入 stderr。screen 会按 Agent scope 维护当前状态面板；每次收到新的 PROC/DONE 事件后追加面板标题、阶段分组和处理摘要。界面只展示 PROC 历史与完成状态，不展示 TOOL/DONE 原始事件；TOOL/DONE 仍写入 `.flowc/logs/ui_events.log`，用于事后排查。窗口标题展示 stage 标识和 stage 名称，scope 中的子任务名追加在标题末尾。
+
+执行期间只支持通过两次 `Ctrl+C` 强制退出。第一次 `Ctrl+C` 不取消任务，只在界面底部提示“再按一次 Ctrl+C 强制退出”；第二次 `Ctrl+C` 才取消当前执行上下文。其他按键不承担退出语义。
 
 同一 scope 内的 PROC 历史会按小循环角色分组展示：
 
@@ -113,7 +115,7 @@ PROC 处理历史
 ask_user 问题与输入提示
 ```
 
-业务结果仍按命令语义写入 stdout，便于后续脚本组合。`App.Run` 单元测试不会默认启用清屏界面。
+业务结果仍按命令语义写入 stdout，便于后续脚本组合。`App.Run` 单元测试不会默认启用状态界面。
 
 Codex Agent 会在每次非工具回复开头输出：
 
