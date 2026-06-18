@@ -3,7 +3,7 @@ package stage5
 import (
 	"context"
 
-	"storyc/core/workflow/waterfall/stages/common"
+	"flowc/core/workflow/waterfall/stages/common"
 )
 
 const WorkflowID = "waterfall_stage5_verification"

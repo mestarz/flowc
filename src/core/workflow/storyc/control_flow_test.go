@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"storyc/core/agent"
+	"flowc/core/agent"
 )
 
 type fakeWorkflowAgent struct{}

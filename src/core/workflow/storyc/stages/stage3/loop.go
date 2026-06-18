@@ -1,6 +1,6 @@
 package stage3
 
-import "storyc/core/loop"
+import "flowc/core/loop"
 
 const WorkflowID = "stage3_event_graph"
 

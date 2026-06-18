@@ -12,7 +12,7 @@ import (
 	"strings"
 	"sync"
 
-	"storyc/core/agent"
+	"flowc/core/agent"
 )
 
 const defaultBinary = "codex"
@@ -50,7 +50,7 @@ func (c Client) Run(ctx context.Context, req agent.TaskRequest) (*agent.TaskResu
 		})
 	}
 
-	lastMessageFile, err := os.CreateTemp("", "storyc-codex-last-*.txt")
+	lastMessageFile, err := os.CreateTemp("", "flowc-codex-last-*.txt")
 	if err != nil {
 		return nil, err
 	}

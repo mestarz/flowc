@@ -1,8 +1,8 @@
 package stage3
 
 import (
-	"storyc/core/agent"
-	"storyc/core/loop"
+	"flowc/core/agent"
+	"flowc/core/loop"
 )
 
 // Request 描述一次 Stage 3 事件草稿生成任务。

@@ -5,7 +5,7 @@ import (
 	"reflect"
 	"testing"
 
-	"storyc/core/agent"
+	"flowc/core/agent"
 )
 
 func TestArgsForNewTask(t *testing.T) {

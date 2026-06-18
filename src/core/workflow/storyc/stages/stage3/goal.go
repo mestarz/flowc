@@ -3,7 +3,7 @@ package stage3
 import (
 	"strings"
 
-	"storyc/core/loop"
+	"flowc/core/loop"
 )
 
 // EventGraphGoal 定义 Stage 3 的唯一生成目标。

@@ -3,7 +3,7 @@ package stage3
 import (
 	"context"
 
-	"storyc/core/workflow/waterfall/stages/common"
+	"flowc/core/workflow/waterfall/stages/common"
 )
 
 const WorkflowID = "waterfall_stage3_task_plan"

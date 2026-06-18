@@ -3,7 +3,7 @@ package stage2
 import (
 	"strings"
 
-	"storyc/core/loop"
+	"flowc/core/loop"
 )
 
 // BlueprintGoal 定义 Stage 2 的唯一生成目标。

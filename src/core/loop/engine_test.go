@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"storyc/core/agent"
+	"flowc/core/agent"
 )
 
 type testGoal struct{}
@@ -110,10 +110,10 @@ func TestEngineDoneByLoopDecision(t *testing.T) {
 			t.Fatalf("%s prompt missing %q:\n%s", check.name, check.want, check.prompt)
 		}
 	}
-	assertFileContains(t, filepath.Join(dir, ".storyc", "runs", "test_workflow", "round_001", "goal.md"), "生成产物")
-	assertFileContains(t, filepath.Join(dir, ".storyc", "runs", "test_workflow", "round_001", "draft.md"), "draft")
-	assertFileContains(t, filepath.Join(dir, ".storyc", "runs", "test_workflow", "round_001", "evaluation.md"), "RESULT: pass")
-	assertFileContains(t, filepath.Join(dir, ".storyc", "runs", "test_workflow", "round_001", "loop_decision.md"), "DECISION: done")
+	assertFileContains(t, filepath.Join(dir, ".flowc", "runs", "test_workflow", "round_001", "goal.md"), "生成产物")
+	assertFileContains(t, filepath.Join(dir, ".flowc", "runs", "test_workflow", "round_001", "draft.md"), "draft")
+	assertFileContains(t, filepath.Join(dir, ".flowc", "runs", "test_workflow", "round_001", "evaluation.md"), "RESULT: pass")
+	assertFileContains(t, filepath.Join(dir, ".flowc", "runs", "test_workflow", "round_001", "loop_decision.md"), "DECISION: done")
 }
 
 func TestEngineUsesDecisionAgent(t *testing.T) {
@@ -298,9 +298,9 @@ func TestEngineConvertsGoalAgentErrorToRevision(t *testing.T) {
 	if first.Decision.Action != LoopActionRevise {
 		t.Fatalf("decision = %q, want revise", first.Decision.Action)
 	}
-	assertFileContains(t, filepath.Join(dir, ".storyc", "runs", "goal_agent_error_workflow", "round_001", "draft.md"), "Goal Agent 执行失败")
-	assertFileContains(t, filepath.Join(dir, ".storyc", "runs", "goal_agent_error_workflow", "round_001", "evaluation.md"), "RESULT: needs_revision")
-	assertFileContains(t, filepath.Join(dir, ".storyc", "runs", "goal_agent_error_workflow", "round_001", "loop_decision.md"), "DECISION: revise")
+	assertFileContains(t, filepath.Join(dir, ".flowc", "runs", "goal_agent_error_workflow", "round_001", "draft.md"), "Goal Agent 执行失败")
+	assertFileContains(t, filepath.Join(dir, ".flowc", "runs", "goal_agent_error_workflow", "round_001", "evaluation.md"), "RESULT: needs_revision")
+	assertFileContains(t, filepath.Join(dir, ".flowc", "runs", "goal_agent_error_workflow", "round_001", "loop_decision.md"), "DECISION: revise")
 }
 
 func TestEngineConvertsEvaluationAgentErrorToRevision(t *testing.T) {
@@ -329,8 +329,8 @@ func TestEngineConvertsEvaluationAgentErrorToRevision(t *testing.T) {
 	if result.Action != LoopActionDone {
 		t.Fatalf("action = %q, want done", result.Action)
 	}
-	assertFileContains(t, filepath.Join(dir, ".storyc", "runs", "evaluation_agent_error_workflow", "round_001", "evaluation.md"), "Evaluation Agent 执行失败")
-	assertFileContains(t, filepath.Join(dir, ".storyc", "runs", "evaluation_agent_error_workflow", "round_001", "loop_decision.md"), "DECISION: revise")
+	assertFileContains(t, filepath.Join(dir, ".flowc", "runs", "evaluation_agent_error_workflow", "round_001", "evaluation.md"), "Evaluation Agent 执行失败")
+	assertFileContains(t, filepath.Join(dir, ".flowc", "runs", "evaluation_agent_error_workflow", "round_001", "loop_decision.md"), "DECISION: revise")
 }
 
 func TestEngineConvertsDecisionAgentErrorToRevision(t *testing.T) {
@@ -362,8 +362,8 @@ func TestEngineConvertsDecisionAgentErrorToRevision(t *testing.T) {
 	if result.Action != LoopActionDone {
 		t.Fatalf("action = %q, want done", result.Action)
 	}
-	assertFileContains(t, filepath.Join(dir, ".storyc", "runs", "decision_agent_error_workflow", "round_001", "loop_decision.md"), "Loop Decision Agent 执行失败")
-	assertFileContains(t, filepath.Join(dir, ".storyc", "runs", "decision_agent_error_workflow", "round_001", "loop_decision.md"), "DECISION: revise")
+	assertFileContains(t, filepath.Join(dir, ".flowc", "runs", "decision_agent_error_workflow", "round_001", "loop_decision.md"), "Loop Decision Agent 执行失败")
+	assertFileContains(t, filepath.Join(dir, ".flowc", "runs", "decision_agent_error_workflow", "round_001", "loop_decision.md"), "DECISION: revise")
 }
 
 func TestEngineRejectsEmptyUserInput(t *testing.T) {
@@ -529,7 +529,7 @@ func TestEngineFallsBackToMainAgentForLoopDecision(t *testing.T) {
 	}
 }
 
-func TestEnginePromptsIncludeStorycAgentContext(t *testing.T) {
+func TestEnginePromptsIncludeFlowcAgentContext(t *testing.T) {
 	dir := t.TempDir()
 	writer := &scriptedAgent{replies: []string{"draft"}}
 	reviewer := &scriptedAgent{replies: []string{"RESULT: pass"}}
@@ -549,8 +549,8 @@ func TestEnginePromptsIncludeStorycAgentContext(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, prompt := range []string{writer.prompts[0], reviewer.prompts[0], decider.prompts[0]} {
-		if !strings.Contains(prompt, "你是 storyc 工程当前流程中的 Agent") {
-			t.Fatalf("prompt missing storyc agent context:\n%s", prompt)
+		if !strings.Contains(prompt, "你是 flowc 工程当前流程中的 Agent") {
+			t.Fatalf("prompt missing flowc agent context:\n%s", prompt)
 		}
 		if !strings.Contains(prompt, "当前 workflow 运行目录用于保存阶段产物") {
 			t.Fatalf("prompt missing workflow runtime dir context:\n%s", prompt)

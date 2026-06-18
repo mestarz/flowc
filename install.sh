@@ -7,7 +7,7 @@ INSTALL_DIR="${INSTALL_DIR:-${HOME}/.local/bin}"
 "${ROOT_DIR}/build.sh"
 
 mkdir -p "${INSTALL_DIR}"
-cp "${ROOT_DIR}/bin/storyc" "${INSTALL_DIR}/storyc"
-chmod 0755 "${INSTALL_DIR}/storyc"
+cp "${ROOT_DIR}/bin/flowc" "${INSTALL_DIR}/flowc"
+chmod 0755 "${INSTALL_DIR}/flowc"
 
-echo "installed ${INSTALL_DIR}/storyc"
+echo "installed ${INSTALL_DIR}/flowc"

@@ -1,6 +1,6 @@
 package stage2
 
-import "storyc/core/loop"
+import "flowc/core/loop"
 
 // BlueprintEvaluation 定义 Stage 2 的审查规则。
 type BlueprintEvaluation struct{}

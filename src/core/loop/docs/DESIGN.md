@@ -118,7 +118,7 @@ Goal 由业务层实现，Loop Engine 只负责执行，不关心具体领域或
 执行记录路径由 Loop Engine 注入，默认位于：
 
 ```text
-.storyc/agent_records/<run_id>/<workflow_id>_round_<NNN>_<role>.md
+.flowc/agent_records/<run_id>/<workflow_id>_round_<NNN>_<role>.md
 ```
 
 执行记录是追溯辅助材料，不替代正式阶段产物，也不作为业务素材来源。
@@ -280,7 +280,7 @@ RECOMMENDED_ANSWER:
 推荐运行目录：
 
 ```text
-.storyc/
+.flowc/
   runs/
     {workflow_id}/
       round_001/
@@ -315,7 +315,7 @@ Loop Engine 不感知 Stage、Pass 或具体业务类型，只负责管理一次
 output_dir
 ```
 
-Loop Engine 只负责将运行过程记录到当前 workflow 运行目录的 `runs/` 下，不负责决定最终产物写入位置。默认运行目录是 `.storyc`，workflow 可以通过 `GoalContext.RuntimeDir` 覆盖，例如 `waterfall` 使用 `.waterfall`。
+Loop Engine 只负责将运行过程记录到当前 workflow 运行目录的 `runs/` 下，不负责决定最终产物写入位置。默认运行目录是 `.flowc`，workflow 可以通过 `GoalContext.RuntimeDir` 覆盖，例如 `storyc` 使用 `.storyc`，`waterfall` 使用 `.waterfall`。
 
 `runs/` 用于调试、审查、回放和问题定位，能够完整追踪每一轮 Goal、Draft、Evaluation 和 Loop Decision 的变化过程。
 
@@ -349,7 +349,7 @@ loop_decision.md
 agent_raw_output.txt
 ```
 
-Engine 会在 Goal、Evaluation、Loop Decision prompt 前统一加入 storyc 运行上下文，明确当前 Agent 由 storyc CLI 调度，`.storyc` 是程序输出与运行记录目录，不应被当作用户原始输入或业务素材目录。
+Engine 会在 Goal、Evaluation、Loop Decision prompt 前统一加入 flowc 运行上下文，明确当前 Agent 由 flowc CLI 调度，当前 workflow 运行目录是程序输出与运行记录目录，不应被当作用户原始输入或业务素材目录。
 
 Loop Decision 是必经步骤。Engine 每轮都会在 Evaluation 后调用 Loop Agent，由 Loop Agent 判断是否继续循环。
 

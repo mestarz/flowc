@@ -1,6 +1,6 @@
 package stage1
 
-import "storyc/core/loop"
+import "flowc/core/loop"
 
 // MaterialPackEvaluation 定义 Stage 1 的审查规则。
 type MaterialPackEvaluation struct{}

@@ -10,7 +10,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"storyc/core/agent"
+	"flowc/core/agent"
 )
 
 type statusAgent struct {

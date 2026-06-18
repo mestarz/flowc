@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"storyc/core/loop"
+	"flowc/core/loop"
 )
 
 func TestMaterialPackPromptIncludesStrictSchema(t *testing.T) {

@@ -2,7 +2,7 @@
 
 ## 1. 设计目标
 
-`core/workflow/storyc` 是 storyc 固定剧情生成流程的编排层。
+`core/workflow/storyc` 是 flowc 内置 storyc workflow 的固定剧情生成流程编排层。
 
 它定义控制流概念，并把多个 Stage 组合为一个可由 CLI 启动的 workflow。CLI 不直接调用 Stage，Stage 只负责各自的业务产物。
 
@@ -30,9 +30,9 @@ stage3 event draft
 ## 3. 输入
 
 ```text
-storyc --workflow storyc --source <source...>
-storyc --workflow storyc --start-stage stage2
-storyc --workflow storyc --start-stage stage3
+flowc --workflow storyc --source <source...>
+flowc --workflow storyc --start-stage stage2
+flowc --workflow storyc --start-stage stage3
 ```
 
 `source` 传入 Stage 1。Stage 1 对原始输入类型不做限制，但会整理为 `characters/`、`world/` 与 `events/` Markdown 材料文档。Stage 2 读取 Stage 1 文档型材料包，Stage 3 读取 Stage 2 产物。
@@ -51,7 +51,7 @@ workflow 负责：
 - 为每个 Stage 按名称创建 Agent。
 - 串行执行 Stage 1、Stage 2、Stage 3。
 - 支持从 `stage1`、`stage2`、`stage3` 中任一阶段开始执行。
-- 为一次 storyc 程序执行生成共享 `run_id`，并传递给所有 Stage 和 Agent。
+- 为一次 flowc 程序执行生成共享 `run_id`，并传递给所有 Stage 和 Agent。
 - 返回最终事件草稿路径。
 
 Stage 负责：
@@ -86,7 +86,7 @@ src/core/workflow/storyc/
   stages/stage3/
 ```
 
-产物目录保持不变：
+产物目录保持不变。storyc workflow 显式使用 `.storyc/`，不依赖公共默认 `.flowc/`：
 
 ```text
 .storyc/stage1/

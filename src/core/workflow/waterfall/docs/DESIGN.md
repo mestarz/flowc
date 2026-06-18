@@ -31,9 +31,9 @@ stage6 delivery
 ## 3. 输入
 
 ```text
-storyc --workflow waterfall --source <source...>
-storyc --workflow waterfall --start-stage stage2
-storyc --workflow waterfall --start-stage stage6
+flowc --workflow waterfall --source <source...>
+flowc --workflow waterfall --start-stage stage2
+flowc --workflow waterfall --start-stage stage6
 ```
 
 `source` 传入 Stage 1，表示开发者需求说明或相关输入文件路径。续跑时可从 `stage2` 到 `stage6` 任一阶段开始，阶段 Agent 按 prompt 读取既有上游产物。

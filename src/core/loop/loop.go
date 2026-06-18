@@ -4,7 +4,7 @@ import (
 	"context"
 	"strings"
 
-	"storyc/core/agent"
+	"flowc/core/agent"
 )
 
 type LoopAction string

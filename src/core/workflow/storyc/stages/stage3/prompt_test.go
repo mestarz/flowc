@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"storyc/core/loop"
+	"flowc/core/loop"
 )
 
 func TestEventGraphGoalReadsStage2EventDocuments(t *testing.T) {

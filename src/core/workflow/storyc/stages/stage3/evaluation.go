@@ -1,6 +1,6 @@
 package stage3
 
-import "storyc/core/loop"
+import "flowc/core/loop"
 
 // EventGraphEvaluation 定义 Stage 3 的审查规则。
 type EventGraphEvaluation struct{}

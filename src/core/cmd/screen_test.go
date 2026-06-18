@@ -158,12 +158,12 @@ func TestScreenLeavesAlternateScreenOnFinish(t *testing.T) {
 	screen.Finish()
 
 	text := output.String()
-	for _, want := range []string{enterAlternateScreen, exitAlternateScreen, "storyc 结束"} {
+	for _, want := range []string{enterAlternateScreen, exitAlternateScreen, "flowc 结束"} {
 		if !strings.Contains(text, want) {
 			t.Fatalf("screen output missing %q:\n%s", want, text)
 		}
 	}
-	if strings.Index(text, exitAlternateScreen) > strings.Index(text, "storyc 结束") {
+	if strings.Index(text, exitAlternateScreen) > strings.Index(text, "flowc 结束") {
 		t.Fatalf("screen should leave alternate screen before final message:\n%s", text)
 	}
 }

@@ -10,11 +10,11 @@ import (
 	"path/filepath"
 	"strings"
 
-	"storyc/core/agent"
-	"storyc/core/agent/codex"
-	"storyc/core/loop"
-	storyworkflow "storyc/core/workflow/storyc"
-	waterfallworkflow "storyc/core/workflow/waterfall"
+	"flowc/core/agent"
+	"flowc/core/agent/codex"
+	"flowc/core/loop"
+	storyworkflow "flowc/core/workflow/storyc"
+	waterfallworkflow "flowc/core/workflow/waterfall"
 )
 
 const customWorkflowID = "custom_loop"
@@ -31,7 +31,7 @@ type App struct {
 	input        *bufio.Reader
 }
 
-// Execute 运行 storyc 命令入口。
+// Execute 运行 flowc 命令入口。
 func Execute(args []string, stdin io.Reader, stdout io.Writer, stderr io.Writer) error {
 	screen := newScreen(stderr)
 	screen.Start()
@@ -78,11 +78,11 @@ func (a *App) Run(args []string) error {
 }
 
 func (a *App) printUsage() {
-	fmt.Fprintln(a.stdout(), "usage: storyc [--agent codex] [--model <模型>] [-ask] --workflow storyc [--start-stage stage1|stage2|stage3] --source <source...>")
-	fmt.Fprintln(a.stdout(), "       storyc [--agent codex] [--model <模型>] [-ask] --workflow storyc --start-stage stage2|stage3")
-	fmt.Fprintln(a.stdout(), "       storyc [--agent codex] [--model <模型>] [-ask] --workflow waterfall [--start-stage stage1|stage2|stage3|stage4|stage5|stage6] --source <source...>")
-	fmt.Fprintln(a.stdout(), "       storyc [--agent codex] [--model <模型>] [-ask] --workflow waterfall --start-stage stage2|stage3|stage4|stage5|stage6")
-	fmt.Fprintln(a.stdout(), "       storyc [--agent codex] [--model <模型>] [-ask] --goal <目标> --validation <验证目标>")
+	fmt.Fprintln(a.stdout(), "usage: flowc [--agent codex] [--model <模型>] [-ask] --workflow storyc [--start-stage stage1|stage2|stage3] --source <source...>")
+	fmt.Fprintln(a.stdout(), "       flowc [--agent codex] [--model <模型>] [-ask] --workflow storyc --start-stage stage2|stage3")
+	fmt.Fprintln(a.stdout(), "       flowc [--agent codex] [--model <模型>] [-ask] --workflow waterfall [--start-stage stage1|stage2|stage3|stage4|stage5|stage6] --source <source...>")
+	fmt.Fprintln(a.stdout(), "       flowc [--agent codex] [--model <模型>] [-ask] --workflow waterfall --start-stage stage2|stage3|stage4|stage5|stage6")
+	fmt.Fprintln(a.stdout(), "       flowc [--agent codex] [--model <模型>] [-ask] --goal <目标> --validation <验证目标>")
 }
 
 func (a *App) runStoryWorkflow(config cliConfig) error {
@@ -154,7 +154,7 @@ func (a *App) runCustomLoop(config cliConfig) error {
 	a.setStageNames(map[string]string{
 		"custom": "自定义循环",
 	})
-	outputDir := filepath.Join(workDir, ".storyc", "custom_loop")
+	outputDir := filepath.Join(workDir, ".flowc", "custom_loop")
 	if err := os.MkdirAll(outputDir, 0o755); err != nil {
 		return err
 	}
@@ -173,6 +173,7 @@ func (a *App) runCustomLoop(config cliConfig) error {
 		Context: loop.GoalContext{
 			ProjectDir: workDir,
 			WorkDir:    workDir,
+			RuntimeDir: ".flowc",
 			OutputDir:  outputDir,
 			Artifact: loop.ArtifactSpec{
 				Path:   filepath.Join(outputDir, "custom_result.md"),

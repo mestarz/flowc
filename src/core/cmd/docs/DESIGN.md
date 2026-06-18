@@ -2,7 +2,7 @@
 
 ## 1. 设计目标
 
-`core/cmd` 是 `storyc` 二进制的命令入口层，负责解析 CLI 参数、创建 Agent、调用 storyc 控制流或自定义 Loop 功能。
+`core/cmd` 是 `flowc` 二进制的命令入口层，负责解析 CLI 参数、创建 Agent、调用 storyc 控制流、waterfall 控制流或自定义 Loop 功能。
 
 `main.go` 只负责把 `os.Args`、`stdin`、`stdout`、`stderr` 传入 `cmd.Execute`。
 
@@ -11,12 +11,12 @@
 命令入口有两种互斥模式：
 
 ```text
-storyc 控制流模式：
-storyc [--agent codex] [--model <模型>] [-ask] --workflow storyc --source <source...>
-storyc [--agent codex] [--model <模型>] [-ask] --workflow waterfall --source <source...>
+workflow 控制流模式：
+flowc [--agent codex] [--model <模型>] [-ask] --workflow storyc --source <source...>
+flowc [--agent codex] [--model <模型>] [-ask] --workflow waterfall --source <source...>
 
 自定义 Loop 功能模式：
-storyc [--agent codex] [--model <模型>] [-ask] --goal <目标> --validation <验证目标>
+flowc [--agent codex] [--model <模型>] [-ask] --goal <目标> --validation <验证目标>
 ```
 
 传入 `--goal` 或 `--validation` 时，必须两者同时存在，且不能再传入 `--workflow` 或 `--source`。
@@ -67,8 +67,9 @@ stage6 delivery
 customGoal       使用 --goal 生成执行 Prompt
 customEvaluation 使用 --validation 生成审查 Prompt
 workflow_id      custom_loop
-output_dir       .storyc/custom_loop/
-artifact         .storyc/custom_loop/custom_result.md
+runtime_dir      .flowc
+output_dir       .flowc/custom_loop/
+artifact         .flowc/custom_loop/custom_result.md
 ```
 
 该功能是正式能力，不是测试入口。它允许开发者直接以自然语言定义一次目标和验证标准，并复用公共 loop 的生成、审查、决策和运行记录。
@@ -81,13 +82,13 @@ artifact         .storyc/custom_loop/custom_result.md
 
 空输入属于无效输入，命令行会提示开发者重新输入，不会把空回答传给 Loop Engine。
 
-storyc 控制流和自定义 Loop 功能共用同一套 stdin 交互逻辑。
+workflow 控制流和自定义 Loop 功能共用同一套 stdin 交互逻辑。
 
 ## 5. 终端界面
 
-`cmd.Execute` 启动时会进入终端 alternate screen，使用临时屏幕承载 storyc 独占执行界面。screen 每次重绘只更新 alternate screen，不向普通 scrollback 追加重复帧；执行结束时退出 alternate screen，再在普通缓冲区打印 `storyc 结束`。
+`cmd.Execute` 启动时会进入终端 alternate screen，使用临时屏幕承载 flowc 独占执行界面。screen 每次重绘只更新 alternate screen，不向普通 scrollback 追加重复帧；执行结束时退出 alternate screen，再在普通缓冲区打印 `flowc 结束`。
 
-界面信息写入 stderr。screen 会按 Agent scope 维护当前状态面板；每次收到新的 PROC/TOOL/DONE 事件后重绘当前屏幕。界面只展示 PROC 历史，不展示 TOOL/DONE；TOOL/DONE 仍写入 `.storyc/logs/ui_events.log`，用于事后排查。窗口标题展示 stage 标识和 stage 名称，scope 中的子任务名追加在标题末尾。
+界面信息写入 stderr。screen 会按 Agent scope 维护当前状态面板；每次收到新的 PROC/TOOL/DONE 事件后重绘当前屏幕。界面只展示 PROC 历史，不展示 TOOL/DONE；TOOL/DONE 仍写入 `.flowc/logs/ui_events.log`，用于事后排查。窗口标题展示 stage 标识和 stage 名称，scope 中的子任务名追加在标题末尾。
 
 同一 scope 内的 PROC 历史会按小循环角色分组展示：
 
@@ -102,7 +103,7 @@ screen 通过 statusAgent 写入的 `[EXEC]`、`[CHECK]`、`[LOOP]` 行确定当
 界面主要包括：
 
 ```text
-storyc 标题
+flowc 标题
 执行时间
 运行模式
 Agent scope 分组窗口

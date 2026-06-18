@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"storyc/core/agent"
+	"flowc/core/agent"
 )
 
 var errMissingAgent = errors.New("loop agent is required")
@@ -345,7 +345,7 @@ func (e Engine) runDecision(ctx context.Context, req RunRequest, prompt string, 
 		decisionAgent = e.Agent
 	}
 	decisionTask, err := decisionAgent.Run(ctx, agent.TaskRequest{
-		Prompt:    storycAgentPrompt(agentPromptContext{WorkDir: req.Context.WorkDir, RuntimeDir: req.Context.RuntimeDir, OutputDir: req.Context.OutputDir, RunID: req.Context.RunID, WorkflowID: req.WorkflowID, AgentRecordDir: req.Context.AgentRecordDir, AgentRecordPath: agentRecordPath(req.Context.AgentRecordDir, req.WorkflowID, len(result.Iterations)+1, "decision"), AgentRole: "decision"}) + decisionPrompt(LoopContext{GoalName: req.Goal.Name(), GoalPrompt: prompt, EvaluationResult: evaluation, History: result.Iterations, DeveloperAnswer: developerAnswer}),
+		Prompt:    flowcAgentPrompt(agentPromptContext{WorkDir: req.Context.WorkDir, RuntimeDir: req.Context.RuntimeDir, OutputDir: req.Context.OutputDir, RunID: req.Context.RunID, WorkflowID: req.WorkflowID, AgentRecordDir: req.Context.AgentRecordDir, AgentRecordPath: agentRecordPath(req.Context.AgentRecordDir, req.WorkflowID, len(result.Iterations)+1, "decision"), AgentRole: "decision"}) + decisionPrompt(LoopContext{GoalName: req.Goal.Name(), GoalPrompt: prompt, EvaluationResult: evaluation, History: result.Iterations, DeveloperAnswer: developerAnswer}),
 		SessionID: result.DecisionSessionID,
 		WorkDir:   req.Context.WorkDir,
 		Model:     e.Model,
@@ -369,7 +369,7 @@ func (e Engine) runDecision(ctx context.Context, req RunRequest, prompt string, 
 }
 
 func (e Engine) evaluationPrompt(evaluation Evaluation, ctx EvaluationContext) string {
-	prompt := storycAgentPrompt(agentPromptContext{WorkDir: ctx.WorkDir, RuntimeDir: ctx.RuntimeDir, OutputDir: ctx.OutputDir, RunID: ctx.RunID, WorkflowID: ctx.WorkflowID, AgentRecordDir: ctx.AgentRecordDir, AgentRecordPath: ctx.AgentRecordPath, AgentRole: ctx.AgentRole}) + evaluation.BuildPrompt(ctx)
+	prompt := flowcAgentPrompt(agentPromptContext{WorkDir: ctx.WorkDir, RuntimeDir: ctx.RuntimeDir, OutputDir: ctx.OutputDir, RunID: ctx.RunID, WorkflowID: ctx.WorkflowID, AgentRecordDir: ctx.AgentRecordDir, AgentRecordPath: ctx.AgentRecordPath, AgentRole: ctx.AgentRole}) + evaluation.BuildPrompt(ctx)
 	if !e.AskUser {
 		return prompt
 	}
@@ -377,7 +377,7 @@ func (e Engine) evaluationPrompt(evaluation Evaluation, ctx EvaluationContext) s
 }
 
 func (e Engine) goalPrompt(goal Goal, ctx GoalContext, history []Iteration) string {
-	return storycAgentPrompt(agentPromptContext{WorkDir: ctx.WorkDir, RuntimeDir: ctx.RuntimeDir, OutputDir: ctx.OutputDir, RunID: ctx.RunID, WorkflowID: ctx.WorkflowID, AgentRecordDir: ctx.AgentRecordDir, AgentRecordPath: ctx.AgentRecordPath, AgentRole: ctx.AgentRole}) + revisionGoalContext(ctx, history) + goal.BuildPrompt(ctx)
+	return flowcAgentPrompt(agentPromptContext{WorkDir: ctx.WorkDir, RuntimeDir: ctx.RuntimeDir, OutputDir: ctx.OutputDir, RunID: ctx.RunID, WorkflowID: ctx.WorkflowID, AgentRecordDir: ctx.AgentRecordDir, AgentRecordPath: ctx.AgentRecordPath, AgentRole: ctx.AgentRole}) + revisionGoalContext(ctx, history) + goal.BuildPrompt(ctx)
 }
 
 type agentPromptContext struct {
@@ -391,9 +391,9 @@ type agentPromptContext struct {
 	AgentRole       string
 }
 
-func storycAgentPrompt(ctx agentPromptContext) string {
-	return fmt.Sprintf(`storyc 运行上下文：
-- 你是 storyc 工程当前流程中的 Agent，正在由 storyc CLI 调度执行。
+func flowcAgentPrompt(ctx agentPromptContext) string {
+	return fmt.Sprintf(`flowc 运行上下文：
+- 你是 flowc 工程当前流程中的 Agent，正在由 flowc CLI 调度执行。
 - 当前工作目录：%s
 - 当前 workflow 运行目录：%s
 - 当前输出目录：%s
@@ -416,7 +416,7 @@ func prepareRunContext(ctx GoalContext) GoalContext {
 		ctx.RunID = NewRunID()
 	}
 	if ctx.RuntimeDir == "" {
-		ctx.RuntimeDir = ".storyc"
+		ctx.RuntimeDir = ".flowc"
 	}
 	if ctx.AgentRecordDir == "" {
 		workDir := ctx.WorkDir

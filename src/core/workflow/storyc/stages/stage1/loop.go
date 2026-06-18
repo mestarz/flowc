@@ -1,6 +1,6 @@
 package stage1
 
-import "storyc/core/loop"
+import "flowc/core/loop"
 
 const WorkflowID = "stage1_material_pack"
 

@@ -1,6 +1,6 @@
 package common
 
-import "storyc/core/loop"
+import "flowc/core/loop"
 
 // Evaluation 审查单个瀑布阶段产物是否满足阶段目标。
 type Evaluation struct {

@@ -1,10 +1,10 @@
-# storyc
+# flowc
 
-`storyc` 是一个面向互动叙事创作的命令行工具。它通过 Codex Agent 把原始故事材料逐步整理为材料包、主线蓝图和事件草稿，并在每个阶段保留审查记录、开放问题和确认决策。
+`flowc` 是一个面向互动叙事创作和多阶段工作流执行的命令行工具。它通过 Codex Agent 把原始输入逐步整理为阶段产物，并在每个阶段保留审查记录、开放问题和确认决策。
 
 ## 功能概览
 
-- storyc 控制流：按顺序执行 Stage 1、Stage 2、Stage 3。
+- storyc workflow：按顺序执行 Stage 1、Stage 2、Stage 3。
 - Stage 1：读取原始材料，生成 Story Material Pack。
 - Stage 2：基于材料包生成 Narrative Blueprint。
 - Stage 3：基于蓝图生成事件草稿和剧情图。
@@ -16,7 +16,7 @@
 - Go 1.22+
 - 可用的 Codex 命令行运行环境
 
-项目源码位于 `src/`，Go module 名称为 `storyc`。
+项目源码位于 `src/`，Go module 名称为 `flowc`。
 
 ## 构建与安装
 
@@ -29,7 +29,7 @@
 构建产物：
 
 ```text
-bin/storyc
+bin/flowc
 ```
 
 安装到本机：
@@ -38,7 +38,7 @@ bin/storyc
 ./install.sh
 ```
 
-默认安装路径为 `${HOME}/.local/bin/storyc`。可以通过 `INSTALL_DIR` 指定安装目录：
+默认安装路径为 `${HOME}/.local/bin/flowc`。可以通过 `INSTALL_DIR` 指定安装目录：
 
 ```bash
 INSTALL_DIR=/usr/local/bin ./install.sh
@@ -49,12 +49,12 @@ INSTALL_DIR=/usr/local/bin ./install.sh
 ### storyc 控制流
 
 ```bash
-storyc --workflow storyc --source <source...>
-storyc --workflow storyc --start-stage stage2
-storyc --workflow storyc --start-stage stage3
+flowc --workflow storyc --source <source...>
+flowc --workflow storyc --start-stage stage2
+flowc --workflow storyc --start-stage stage3
 ```
 
-`source` 可以是文件或目录。目录会递归读取，并跳过 `.storyc`、`.git`。
+`source` 可以是文件或目录。目录会递归读取，并跳过 `.flowc`、`.storyc`、`.git`。
 
 该命令会依次执行：
 
@@ -117,13 +117,13 @@ Stage 1 会并行处理切片产物，再由单独 Merge Agent 串行汇总。
 ### 自定义 Loop
 
 ```bash
-storyc --goal <目标> --validation <验证目标>
+flowc --goal <目标> --validation <验证目标>
 ```
 
 自定义 Loop 产物写入：
 
 ```text
-.storyc/custom_loop/custom_result.md
+.flowc/custom_loop/custom_result.md
 ```
 
 ## 常用参数
@@ -140,16 +140,16 @@ storyc --goal <目标> --validation <验证目标>
 示例：
 
 ```bash
-storyc --model gpt-5.4-mini -ask --workflow storyc --source ./materials
-storyc --workflow storyc --source ./chapter1.md ./chapter2.md
-storyc --workflow storyc --start-stage stage2
-storyc --workflow storyc --start-stage stage3
-storyc --goal "整理当前项目文档" --validation "确认输出覆盖入口、命令和产物路径"
+flowc --model gpt-5.4-mini -ask --workflow storyc --source ./materials
+flowc --workflow storyc --source ./chapter1.md ./chapter2.md
+flowc --workflow storyc --start-stage stage2
+flowc --workflow storyc --start-stage stage3
+flowc --goal "整理当前项目文档" --validation "确认输出覆盖入口、命令和产物路径"
 ```
 
 ## 运行记录
 
-每个 Stage 执行都会在 `.storyc/runs/` 下保留循环记录：
+storyc workflow 的每个 Stage 执行都会在 `.storyc/runs/` 下保留循环记录；自定义 Loop 使用 `.flowc/runs/`，waterfall workflow 使用 `.waterfall/runs/`：
 
 ```text
 .storyc/runs/<workflow_id>/round_001/

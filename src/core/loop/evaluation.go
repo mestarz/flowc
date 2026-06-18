@@ -3,7 +3,7 @@ package loop
 import (
 	"strings"
 
-	"storyc/core/agent"
+	"flowc/core/agent"
 )
 
 // Evaluation 描述一次循环的审查逻辑。

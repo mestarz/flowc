@@ -1,8 +1,8 @@
 package stage1
 
 import (
-	"storyc/core/agent"
-	"storyc/core/loop"
+	"flowc/core/agent"
+	"flowc/core/loop"
 )
 
 // AgentFactory 按 Stage 1 内部角色创建 Agent。

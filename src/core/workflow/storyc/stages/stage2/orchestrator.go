@@ -6,7 +6,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"storyc/core/loop"
+	"flowc/core/loop"
 )
 
 var errMissingAgent = errors.New("stage2 agent is required")
@@ -40,6 +40,7 @@ func Run(ctx context.Context, req Request) (*Result, error) {
 		Context: loop.GoalContext{
 			ProjectDir: workDir,
 			WorkDir:    workDir,
+			RuntimeDir: ".storyc",
 			OutputDir:  dirs["blueprints"],
 			RunID:      req.RunID,
 			Artifact: loop.ArtifactSpec{

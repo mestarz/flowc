@@ -6,7 +6,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"storyc/core/loop"
+	"flowc/core/loop"
 )
 
 var errMissingAgent = errors.New("waterfall stage agent is required")

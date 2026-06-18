@@ -3,7 +3,7 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 OUTPUT_DIR="${ROOT_DIR}/bin"
-OUTPUT_PATH="${OUTPUT_DIR}/storyc"
+OUTPUT_PATH="${OUTPUT_DIR}/flowc"
 
 mkdir -p "${OUTPUT_DIR}"
 

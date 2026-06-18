@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"storyc/core/loop"
+	"flowc/core/loop"
 )
 
 // MaterialPackGoal 定义 Stage 1 的唯一生成目标。

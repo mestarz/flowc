@@ -3,7 +3,7 @@ package cmd
 import (
 	"strings"
 
-	"storyc/core/loop"
+	"flowc/core/loop"
 )
 
 type customGoal struct {

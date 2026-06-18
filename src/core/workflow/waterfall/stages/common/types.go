@@ -1,8 +1,8 @@
 package common
 
 import (
-	"storyc/core/agent"
-	"storyc/core/loop"
+	"flowc/core/agent"
+	"flowc/core/loop"
 )
 
 // Definition 描述瀑布编码流程中的一个阶段。

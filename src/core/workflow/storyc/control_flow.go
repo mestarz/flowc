@@ -5,11 +5,11 @@ import (
 	"errors"
 	"os"
 
-	"storyc/core/agent"
-	"storyc/core/loop"
-	"storyc/core/workflow/storyc/stages/stage1"
-	"storyc/core/workflow/storyc/stages/stage2"
-	"storyc/core/workflow/storyc/stages/stage3"
+	"flowc/core/agent"
+	"flowc/core/loop"
+	"flowc/core/workflow/storyc/stages/stage1"
+	"flowc/core/workflow/storyc/stages/stage2"
+	"flowc/core/workflow/storyc/stages/stage3"
 )
 
 const WorkflowID = "storyc"

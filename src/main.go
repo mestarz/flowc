@@ -3,7 +3,7 @@ package main
 import (
 	"os"
 
-	"storyc/core/cmd"
+	"flowc/core/cmd"
 )
 
 func main() {

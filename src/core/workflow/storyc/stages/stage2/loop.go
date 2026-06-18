@@ -1,6 +1,6 @@
 package stage2
 
-import "storyc/core/loop"
+import "flowc/core/loop"
 
 const WorkflowID = "stage2_blueprint"
 

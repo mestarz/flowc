@@ -75,7 +75,7 @@ func TestWithProgressSummaryInstruction(t *testing.T) {
 func TestEventWriterWrapsLongToolLine(t *testing.T) {
 	var output bytes.Buffer
 	writer := newEventWriter(&output)
-	longCommand := "/usr/bin/bash -lc find /tmp/storyc_tmp/story -maxdepth 5 -type f -name '*.md' -print | sort | head -100"
+	longCommand := "/usr/bin/bash -lc find /tmp/flowc_tmp/story -maxdepth 5 -type f -name '*.md' -print | sort | head -100"
 
 	_, err := writer.Write([]byte(`{"type":"item.started","item":{"type":"command_execution","command":` + jsonString(longCommand) + `,"status":"in_progress"}}` + "\n"))
 	if err != nil {

@@ -9,8 +9,8 @@ import (
 	"sync"
 	"time"
 
-	"storyc/core/agent"
-	"storyc/core/loop"
+	"flowc/core/agent"
+	"flowc/core/loop"
 )
 
 var errMissingAgent = errors.New("stage1 agent is required")
@@ -65,6 +65,7 @@ func Run(ctx context.Context, req Request) (*Result, error) {
 		Context: loop.GoalContext{
 			ProjectDir: workDir,
 			WorkDir:    workDir,
+			RuntimeDir: ".storyc",
 			OutputDir:  dirs["agent"],
 			RunID:      req.RunID,
 			Artifact: loop.ArtifactSpec{
@@ -177,6 +178,7 @@ func runChunk(ctx context.Context, req Request, workDir string, dirs map[string]
 		Context: loop.GoalContext{
 			ProjectDir: workDir,
 			WorkDir:    workDir,
+			RuntimeDir: ".storyc",
 			OutputDir:  filepath.Join(dirs["chunks"], chunk.ID),
 			RunID:      req.RunID,
 			Artifact: loop.ArtifactSpec{

@@ -10,7 +10,7 @@ import (
 	"time"
 )
 
-const uiLogPath = ".storyc/logs/ui_events.log"
+const uiLogPath = ".flowc/logs/ui_events.log"
 
 const enterAlternateScreen = "\x1b[?1049h"
 const exitAlternateScreen = "\x1b[?1049l"
@@ -84,7 +84,7 @@ func (s *screen) Finish() {
 		fmt.Fprint(s.writer, exitAlternateScreen)
 		s.started = false
 	}
-	fmt.Fprintln(s.writer, "storyc 结束")
+	fmt.Fprintln(s.writer, "flowc 结束")
 }
 
 func (s *screen) Write(p []byte) (int, error) {
@@ -180,7 +180,7 @@ func (s *screen) renderLocked() {
 		return
 	}
 	fmt.Fprint(s.writer, clearScreen)
-	fmt.Fprintln(s.writer, "storyc")
+	fmt.Fprintln(s.writer, "flowc")
 	fmt.Fprintln(s.writer, "时间: "+s.startedAt.Format("2006-01-02 15:04:05"))
 	fmt.Fprintln(s.writer, "模式: 独占执行界面")
 	fmt.Fprintln(s.writer, "交互: 仅 ask_user 阶段读取输入")

@@ -52,3 +52,30 @@ func TestCollectSourcesSplitsFileOverTokenLimit(t *testing.T) {
 		}
 	}
 }
+
+func TestCollectSourcesSkipsRuntimeDirs(t *testing.T) {
+	dir := t.TempDir()
+	for _, path := range []string{
+		filepath.Join(dir, "story.md"),
+		filepath.Join(dir, ".flowc", "runs", "goal.md"),
+		filepath.Join(dir, ".storyc", "runs", "goal.md"),
+	} {
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte("材料"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	sources, err := collectSources([]string{dir})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(sources) != 1 {
+		t.Fatalf("sources = %d, want 1", len(sources))
+	}
+	if filepath.Base(sources[0].Path) != "story.md" {
+		t.Fatalf("source path = %q, want story.md", sources[0].Path)
+	}
+}

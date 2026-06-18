@@ -3,7 +3,7 @@ package common
 import (
 	"strings"
 
-	"storyc/core/loop"
+	"flowc/core/loop"
 )
 
 // Goal 生成单个瀑布阶段的执行 Prompt。

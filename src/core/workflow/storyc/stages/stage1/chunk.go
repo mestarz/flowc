@@ -53,7 +53,7 @@ func filesInDir(root string) ([]string, error) {
 			return err
 		}
 		if entry.IsDir() {
-			if entry.Name() == ".storyc" || entry.Name() == ".git" {
+			if entry.Name() == ".flowc" || entry.Name() == ".storyc" || entry.Name() == ".git" {
 				return filepath.SkipDir
 			}
 			return nil

@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"storyc/core/agent"
-	"storyc/core/loop"
+	"flowc/core/agent"
+	"flowc/core/loop"
 )
 
 type scriptedCmdAgent struct {
@@ -260,11 +260,15 @@ RECOMMENDED_ANSWER:
 	if !strings.Contains(stdout.String(), "done") {
 		t.Fatalf("stdout missing final action:\n%s", stdout.String())
 	}
+	assertCmdFileContains(t, filepath.Join(app.WorkDir, ".flowc", "runs", customWorkflowID, "round_002", "loop_decision.md"), "DECISION: done")
 	if stderr.names["custom"] != "自定义循环" {
 		t.Fatalf("stage names = %#v", stderr.names)
 	}
 	if len(scripted.prompts) != 6 {
 		t.Fatalf("prompts = %d, want 6", len(scripted.prompts))
+	}
+	if !strings.Contains(scripted.prompts[0], filepath.Join(".flowc", "custom_loop")) {
+		t.Fatalf("goal prompt missing custom loop output dir:\n%s", scripted.prompts[0])
 	}
 	if !strings.Contains(scripted.prompts[3], "冷静克制") {
 		t.Fatalf("second goal prompt missing developer answer:\n%s", scripted.prompts[3])
@@ -356,5 +360,16 @@ DECISION: ask_user`,
 	}
 	if !strings.Contains(out, "请确认总结目录应该叫什么名字。") {
 		t.Fatalf("stdout missing core question:\n%s", out)
+	}
+}
+
+func assertCmdFileContains(t *testing.T, path string, want string) {
+	t.Helper()
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(data), want) {
+		t.Fatalf("%s missing %q:\n%s", path, want, string(data))
 	}
 }
