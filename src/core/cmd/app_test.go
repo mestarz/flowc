@@ -62,6 +62,35 @@ func (a workflowCmdAgent) Status(ctx context.Context, req agent.StatusRequest) (
 	return &agent.AgentStatus{SessionID: req.SessionID, State: agent.AgentStateDone}, nil
 }
 
+type waterfallCmdAgent struct{}
+
+func (a waterfallCmdAgent) Run(ctx context.Context, req agent.TaskRequest) (*agent.TaskResult, error) {
+	_ = ctx
+	if strings.Contains(req.Prompt, "审查瀑布模型") {
+		return &agent.TaskResult{LastMessage: "RESULT: pass"}, nil
+	}
+	files := map[string]string{
+		filepath.Join("stage1", "requirements"):   "requirements.md",
+		filepath.Join("stage2", "design"):         "design.md",
+		filepath.Join("stage3", "task_plan"):      "task_plan.md",
+		filepath.Join("stage4", "implementation"): "implementation.md",
+		filepath.Join("stage5", "verification"):   "verification.md",
+		filepath.Join("stage6", "delivery"):       "delivery.md",
+	}
+	for marker, file := range files {
+		if strings.Contains(req.OutputDir, marker) {
+			data := "# " + file + "\n"
+			return &agent.TaskResult{LastMessage: data}, os.WriteFile(filepath.Join(req.OutputDir, file), []byte(data), 0o644)
+		}
+	}
+	return &agent.TaskResult{LastMessage: ""}, nil
+}
+
+func (a waterfallCmdAgent) Status(ctx context.Context, req agent.StatusRequest) (*agent.AgentStatus, error) {
+	_ = ctx
+	return &agent.AgentStatus{SessionID: req.SessionID, State: agent.AgentStateDone}, nil
+}
+
 func TestWorkflowRunsFromCLI(t *testing.T) {
 	dir := t.TempDir()
 	sourcePath := filepath.Join(dir, "source.md")
@@ -125,6 +154,37 @@ func TestWorkflowStartsFromStage3CLI(t *testing.T) {
 		t.Fatalf("stdout missing final artifact:\n%s", stdout.String())
 	}
 	if strings.Join(stages, ",") != "stage3" {
+		t.Fatalf("stages = %#v", stages)
+	}
+}
+
+func TestWaterfallWorkflowRunsFromCLI(t *testing.T) {
+	dir := t.TempDir()
+
+	var stdout bytes.Buffer
+	var stages []string
+	app := App{
+		Stdin:        strings.NewReader(""),
+		Stdout:       &stdout,
+		Stderr:       io.Discard,
+		WorkDir:      dir,
+		MaxLoopTurns: 1,
+		NewAgent: func(stage string, agentName string, writer io.Writer) agent.Agent {
+			_ = agentName
+			_ = writer
+			stages = append(stages, stage)
+			return waterfallCmdAgent{}
+		},
+	}
+
+	err := app.Run([]string{"--workflow", "waterfall", "--source", "新增一个功能"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(stdout.String(), filepath.Join(".storyc", "waterfall", "stage6", "delivery", "delivery.md")) {
+		t.Fatalf("stdout missing final artifact:\n%s", stdout.String())
+	}
+	if strings.Join(stages, ",") != "stage1,stage2,stage3,stage4,stage5,stage6" {
 		t.Fatalf("stages = %#v", stages)
 	}
 }

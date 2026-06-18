@@ -74,17 +74,30 @@ func parseArgs(args []string) (cliConfig, bool) {
 	if customLoop {
 		return config, config.Goal != "" && config.Validation != "" && config.Workflow == "" && config.StartStage == "" && len(config.Sources) == 0
 	}
-	return config, config.Workflow == "storyc" && validStartStage(config.StartStage) && validWorkflowSources(config)
+	return config, validWorkflow(config) && validWorkflowStartStage(config) && validWorkflowSources(config)
 }
 
 func isFlag(value string) bool {
 	return len(value) > 0 && value[0] == '-'
 }
 
-func validStartStage(stage string) bool {
-	return stage == "" || stage == "stage1" || stage == "stage2" || stage == "stage3"
+func validWorkflow(config cliConfig) bool {
+	return config.Workflow == "storyc" || config.Workflow == "waterfall"
+}
+
+func validWorkflowStartStage(config cliConfig) bool {
+	switch config.Workflow {
+	case "storyc":
+		return config.StartStage == "" || config.StartStage == "stage1" || config.StartStage == "stage2" || config.StartStage == "stage3"
+	case "waterfall":
+		return config.StartStage == "" || config.StartStage == "stage1" || config.StartStage == "stage2" || config.StartStage == "stage3" || config.StartStage == "stage4" || config.StartStage == "stage5" || config.StartStage == "stage6"
+	}
+	return false
 }
 
 func validWorkflowSources(config cliConfig) bool {
-	return len(config.Sources) > 0 || config.StartStage == "stage2" || config.StartStage == "stage3"
+	if len(config.Sources) > 0 {
+		return true
+	}
+	return config.StartStage != "" && config.StartStage != "stage1"
 }

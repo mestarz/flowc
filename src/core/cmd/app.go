@@ -14,6 +14,7 @@ import (
 	"storyc/core/agent/codex"
 	"storyc/core/loop"
 	storyworkflow "storyc/core/workflow/storyc"
+	waterfallworkflow "storyc/core/workflow/waterfall"
 )
 
 const customWorkflowID = "custom_loop"
@@ -65,7 +66,11 @@ func (a *App) Run(args []string) error {
 	}
 
 	if config.Workflow == storyworkflow.WorkflowID {
-		return a.runWorkflow(config)
+		return a.runStoryWorkflow(config)
+	}
+
+	if config.Workflow == waterfallworkflow.WorkflowID {
+		return a.runWaterfallWorkflow(config)
 	}
 
 	a.printUsage()
@@ -75,10 +80,12 @@ func (a *App) Run(args []string) error {
 func (a *App) printUsage() {
 	fmt.Fprintln(a.stdout(), "usage: storyc [--agent codex] [--model <模型>] [-ask] --workflow storyc [--start-stage stage1|stage2|stage3] --source <source...>")
 	fmt.Fprintln(a.stdout(), "       storyc [--agent codex] [--model <模型>] [-ask] --workflow storyc --start-stage stage2|stage3")
+	fmt.Fprintln(a.stdout(), "       storyc [--agent codex] [--model <模型>] [-ask] --workflow waterfall [--start-stage stage1|stage2|stage3|stage4|stage5|stage6] --source <source...>")
+	fmt.Fprintln(a.stdout(), "       storyc [--agent codex] [--model <模型>] [-ask] --workflow waterfall --start-stage stage2|stage3|stage4|stage5|stage6")
 	fmt.Fprintln(a.stdout(), "       storyc [--agent codex] [--model <模型>] [-ask] --goal <目标> --validation <验证目标>")
 }
 
-func (a *App) runWorkflow(config cliConfig) error {
+func (a *App) runStoryWorkflow(config cliConfig) error {
 	workDir, err := a.workDir()
 	if err != nil {
 		return err
@@ -87,6 +94,30 @@ func (a *App) runWorkflow(config cliConfig) error {
 		WorkDir:    workDir,
 		Sources:    config.Sources,
 		StartStage: storyworkflow.StageID(config.StartStage),
+		NewAgent: func(stage string) agent.Agent {
+			return a.agent(stage, config.AgentName)
+		},
+		Model:        config.Model,
+		MaxIteration: a.maxLoopTurns(),
+		UserInput:    a.askUser,
+		Ask:          config.Ask,
+	})
+	if err != nil {
+		return err
+	}
+	fmt.Fprintln(a.stdout(), result.FinalArtifact)
+	return nil
+}
+
+func (a *App) runWaterfallWorkflow(config cliConfig) error {
+	workDir, err := a.workDir()
+	if err != nil {
+		return err
+	}
+	result, err := waterfallworkflow.Run(context.Background(), waterfallworkflow.Request{
+		WorkDir:    workDir,
+		Sources:    config.Sources,
+		StartStage: waterfallworkflow.StageID(config.StartStage),
 		NewAgent: func(stage string) agent.Agent {
 			return a.agent(stage, config.AgentName)
 		},

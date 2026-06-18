@@ -87,6 +87,19 @@ func TestParseArgsRejectsInvalidStartStage(t *testing.T) {
 	}
 }
 
+func TestParseArgsSupportsWaterfallStage6(t *testing.T) {
+	config, ok := parseArgs([]string{"--workflow", "waterfall", "--start-stage", "stage6"})
+	if !ok {
+		t.Fatal("parse failed")
+	}
+	if config.Workflow != "waterfall" {
+		t.Fatalf("workflow = %q, want waterfall", config.Workflow)
+	}
+	if config.StartStage != "stage6" {
+		t.Fatalf("start stage = %q, want stage6", config.StartStage)
+	}
+}
+
 func TestParseArgsRejectsMissingModelValue(t *testing.T) {
 	_, ok := parseArgs([]string{"--model"})
 	if ok {

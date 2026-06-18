@@ -13,6 +13,7 @@
 ```text
 storyc 控制流模式：
 storyc [--agent codex] [--model <模型>] [-ask] --workflow storyc --source <source...>
+storyc [--agent codex] [--model <模型>] [-ask] --workflow waterfall --source <source...>
 
 自定义 Loop 功能模式：
 storyc [--agent codex] [--model <模型>] [-ask] --goal <目标> --validation <验证目标>
@@ -20,7 +21,7 @@ storyc [--agent codex] [--model <模型>] [-ask] --goal <目标> --validation <�
 
 传入 `--goal` 或 `--validation` 时，必须两者同时存在，且不能再传入 `--workflow` 或 `--source`。
 
-不传 `--goal` 和 `--validation` 时，只能通过 `--workflow storyc` 启动默认控制流。`--source` 可以接收一个或多个文件、目录路径，作为 Stage 1 的原始材料输入。
+不传 `--goal` 和 `--validation` 时，可以通过 `--workflow storyc` 启动剧情生成控制流，或通过 `--workflow waterfall` 启动瀑布编码控制流。`--source` 可以接收一个或多个文件、目录路径，作为 Stage 1 的原始输入。
 
 `core/cmd` 不再直接调用 Stage 包。固定剧情生成流程统一交给 `core/workflow/storyc` 编排，CLI 只负责把参数转换为 workflow request。
 
@@ -35,6 +36,24 @@ stage3 event draft
 ```
 
 Stage 2 的蓝图目标由 workflow 内置，不再从 CLI 接收主线目标参数。
+
+`waterfall` 控制流按固定顺序执行：
+
+```text
+stage1 requirements
+  ↓
+stage2 design
+  ↓
+stage3 task plan
+  ↓
+stage4 implementation
+  ↓
+stage5 verification
+  ↓
+stage6 delivery
+```
+
+`waterfall` 支持从 `stage1` 到 `stage6` 任一阶段开始续跑。阶段 ID 在 workflow 内部解释，`storyc` 和 `waterfall` 可以复用 `stage1`、`stage2` 等编号。
 
 `--model` 用于指定 Codex 执行模型。未显式传入时，默认使用 `gpt-5.4-mini`。
 

@@ -9,7 +9,18 @@ import (
 )
 
 func TestScreenRendersCurrentPanelAndWritesLog(t *testing.T) {
-	t.Chdir(t.TempDir())
+	currentDir, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chdir(t.TempDir()); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := os.Chdir(currentDir); err != nil {
+			t.Fatal(err)
+		}
+	})
 	var output bytes.Buffer
 	screen := newScreen(&output)
 	screen.Start()
