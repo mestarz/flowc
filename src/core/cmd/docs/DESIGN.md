@@ -85,7 +85,7 @@ storyc 控制流和自定义 Loop 功能共用同一套 stdin 交互逻辑。
 
 ## 5. 终端界面
 
-`cmd.Execute` 启动时会清空当前 shell 画面，进入 storyc 独占执行界面。
+`cmd.Execute` 启动时会进入终端 alternate screen，使用临时屏幕承载 storyc 独占执行界面。screen 每次重绘只更新 alternate screen，不向普通 scrollback 追加重复帧；执行结束时退出 alternate screen，再在普通缓冲区打印 `storyc 结束`。
 
 界面信息写入 stderr。screen 会按 Agent scope 维护当前状态面板；每次收到新的 PROC/TOOL/DONE 事件后重绘当前屏幕。界面只展示 PROC 历史，不展示 TOOL/DONE；TOOL/DONE 仍写入 `.storyc/logs/ui_events.log`，用于事后排查。窗口标题展示 stage 标识和 stage 名称，scope 中的子任务名追加在标题末尾。
 

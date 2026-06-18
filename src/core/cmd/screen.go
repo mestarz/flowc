@@ -12,6 +12,10 @@ import (
 
 const uiLogPath = ".storyc/logs/ui_events.log"
 
+const enterAlternateScreen = "\x1b[?1049h"
+const exitAlternateScreen = "\x1b[?1049l"
+const clearScreen = "\x1b[2J\x1b[H"
+
 type screen struct {
 	writer    io.Writer
 	mu        sync.Mutex
@@ -66,6 +70,7 @@ func (s *screen) Start() {
 	defer s.mu.Unlock()
 	s.started = true
 	s.startedAt = time.Now()
+	fmt.Fprint(s.writer, enterAlternateScreen)
 	s.renderLocked()
 }
 
@@ -75,7 +80,10 @@ func (s *screen) Finish() {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	fmt.Fprintln(s.writer, "")
+	if s.started {
+		fmt.Fprint(s.writer, exitAlternateScreen)
+		s.started = false
+	}
 	fmt.Fprintln(s.writer, "storyc 结束")
 }
 
@@ -171,7 +179,7 @@ func (s *screen) renderLocked() {
 	if !s.started || s.writer == nil {
 		return
 	}
-	fmt.Fprint(s.writer, "\x1b[2J\x1b[H")
+	fmt.Fprint(s.writer, clearScreen)
 	fmt.Fprintln(s.writer, "storyc")
 	fmt.Fprintln(s.writer, "时间: "+s.startedAt.Format("2006-01-02 15:04:05"))
 	fmt.Fprintln(s.writer, "模式: 独占执行界面")

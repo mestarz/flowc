@@ -25,6 +25,9 @@ func TestScreenRendersCurrentPanelAndWritesLog(t *testing.T) {
 	screen := newScreen(&output)
 	screen.SetStageNames(map[string]string{"stage1": "材料整理"})
 	screen.Start()
+	if !strings.Contains(output.String(), enterAlternateScreen) {
+		t.Fatalf("screen should enter alternate screen:\n%s", output.String())
+	}
 
 	writer := screen.ScopedWriter("stage1:chunk_001")
 	if sink, ok := writer.(interface {
@@ -145,6 +148,23 @@ func TestScreenGroupsProcByLoopPhase(t *testing.T) {
 	}
 	if strings.Index(visible, "[生成]") > strings.Index(visible, "[验证]") || strings.Index(visible, "[验证]") > strings.Index(visible, "[Loop]") {
 		t.Fatalf("phase order is wrong:\n%s", visible)
+	}
+}
+
+func TestScreenLeavesAlternateScreenOnFinish(t *testing.T) {
+	var output bytes.Buffer
+	screen := newScreen(&output)
+	screen.Start()
+	screen.Finish()
+
+	text := output.String()
+	for _, want := range []string{enterAlternateScreen, exitAlternateScreen, "storyc 结束"} {
+		if !strings.Contains(text, want) {
+			t.Fatalf("screen output missing %q:\n%s", want, text)
+		}
+	}
+	if strings.Index(text, exitAlternateScreen) > strings.Index(text, "storyc 结束") {
+		t.Fatalf("screen should leave alternate screen before final message:\n%s", text)
 	}
 }
 
