@@ -35,3 +35,25 @@ func TestDecisionQuestionLimitedToCoreLength(t *testing.T) {
 		t.Fatalf("question length = %d", len([]rune(decision.Question)))
 	}
 }
+
+func TestDecisionPromptRequiresUserFacingAskUserView(t *testing.T) {
+	prompt := decisionPrompt(LoopContext{
+		GoalName:   "测试目标",
+		GoalPrompt: "生成目标产物。",
+		EvaluationResult: EvaluationResult{
+			Status: EvaluationStatusAskUser,
+			Text:   "RESULT: ask_user",
+		},
+	})
+
+	for _, want := range []string{
+		"当前场景、卡住原因和需要确认的唯一决策点",
+		"不要出现“沿用 Stage 3”“进入 Stage 4”",
+		"具体产物、代码范围或业务决策",
+		"主要优点和代价",
+	} {
+		if !strings.Contains(prompt, want) {
+			t.Fatalf("decision prompt missing %q:\n%s", want, prompt)
+		}
+	}
+}

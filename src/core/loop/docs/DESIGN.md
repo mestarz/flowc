@@ -417,7 +417,7 @@ RESULT: failed          -> 验证意见为失败
 如果启用 `AskUser`，Engine 会在每次 Evaluation prompt 后追加人工澄清要求：
 
 ```text
-存在疑问、冲突、不确定信息、证据不足、需求边界不清或无法自动确定的取舍时，必须返回 RESULT: ask_user，并提供 QUESTION 与 RECOMMENDED_ANSWER。QUESTION 必须控制在 500 字以内，只聚焦一个最需要开发者决策的核心问题。
+存在疑问、冲突、不确定信息、证据不足、需求边界不清或无法自动确定的取舍时，必须返回 RESULT: ask_user，并提供 QUESTION 与 RECOMMENDED_ANSWER。QUESTION 必须控制在 500 字以内，展示当前场景、卡住原因和唯一决策点，不使用开发者无法感知的内部阶段编号表述。RECOMMENDED_ANSWER 必须给出可直接采用的建议，并说明主要优点和代价。
 ```
 
 该模式用于需要开发者清理所有疑问的场景，避免 Agent 静默替开发者做取舍。Engine 会兼容 `QUESTION:`、`问题：`、`疑问：` 等常见标签；如果验证 Agent 只返回 ask_user 但未提供问题，Engine 会基于验证文本生成一个简短确认问题。CLI 展示时会从问题文本中提取 `<summary>...</summary>`，以 `[SUMMARY]` 形式放到 `ASK_USER` 标记行，并用 `[REASON]`、`[QUESTION]`、`[SUGGEST]` 分块展示正文。

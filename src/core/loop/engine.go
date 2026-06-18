@@ -456,16 +456,18 @@ func askUserEvaluationPolicy() string {
 - 如果发现任何疑问、冲突、不确定信息、证据不足、需求边界不清、实现取舍无法自动确定，必须返回 RESULT: ask_user。
 - 不要替开发者静默决定这些问题，也不要用推测结论绕过人工确认。
 - 返回 ask_user 时必须提供 QUESTION 和 RECOMMENDED_ANSWER。
-- QUESTION 必须在 500 字以内，只聚焦一个最需要开发者决策的核心问题，不要写背景长文或多段分析。
-- RECOMMENDED_ANSWER 可以给出建议答案或可选方案，便于开发者快速输入。
+- QUESTION 必须在 500 字以内，展示完整但精炼的问题视图：当前场景、卡住原因、需要开发者确认的唯一决策点。
+- QUESTION 不要出现“沿用 Stage 3”“进入 Stage 4”这类只有内部流程才懂的表述；请改成用户能感知的产物、代码范围、交付形态或业务取舍。
+- RECOMMENDED_ANSWER 必须给出可直接采用的建议，并说明主要优点和代价，便于开发者快速输入。
+- RECOMMENDED_ANSWER 同样不要依赖内部阶段编号或流水线术语。
 - 输出格式如下：
 
 RESULT: ask_user
 
 QUESTION:
-需要开发者决策的核心问题。
+当前场景、卡住原因，以及需要开发者确认的唯一决策点。
 
 RECOMMENDED_ANSWER:
-建议答案或可选方案。
+推荐方案，以及主要优点和代价。
 `
 }

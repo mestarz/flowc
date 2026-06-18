@@ -22,6 +22,8 @@ func (e Evaluation) BuildPrompt(ctx loop.EvaluationContext) string {
 - 如果当前阶段涉及源码修改，是否只修改与任务目标直接相关的文件。
 - 如果当前阶段涉及验证，是否明确记录实际执行的命令和结果。
 - 如果发现需要开发者决策的问题，请返回 RESULT: ask_user，并给出 QUESTION 与 RECOMMENDED_ANSWER。
+- QUESTION 必须在 500 字以内，包含当前场景、卡住原因和唯一决策点，不要使用只有内部流程才懂的阶段编号表达。
+- RECOMMENDED_ANSWER 必须给出可直接采用的建议，并说明主要优点和代价。
 
 请用 Markdown 输出审查结论，并在末尾给出机器可读结果：
 RESULT: pass 或 RESULT: needs_revision 或 RESULT: ask_user 或 RESULT: failed
