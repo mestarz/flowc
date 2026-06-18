@@ -23,8 +23,8 @@ func definition() common.Definition {
 		ArtifactName: "任务拆解",
 		ArtifactFile: "task_plan.md",
 		InputPaths: []string{
-			".storyc/waterfall/stage1/requirements/requirements.md",
-			".storyc/waterfall/stage2/design/design.md",
+			".waterfall/stage1/requirements/requirements.md",
+			".waterfall/stage2/design/design.md",
 		},
 		Instructions: []string{
 			"拆解为小步任务，写清每步修改文件、输入、输出和完成标准。",

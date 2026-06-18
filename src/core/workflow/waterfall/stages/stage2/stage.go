@@ -23,7 +23,7 @@ func definition() common.Definition {
 		ArtifactName: "实现方案",
 		ArtifactFile: "design.md",
 		InputPaths: []string{
-			".storyc/waterfall/stage1/requirements/requirements.md",
+			".waterfall/stage1/requirements/requirements.md",
 		},
 		Instructions: []string{
 			"说明模块边界、文件影响范围、核心流程和关键 API。",

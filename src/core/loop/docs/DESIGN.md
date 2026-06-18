@@ -315,7 +315,7 @@ Loop Engine 不感知 Stage、Pass 或具体业务类型，只负责管理一次
 output_dir
 ```
 
-Loop Engine 只负责将运行过程记录到 `.storyc/runs/`，不负责决定最终产物写入位置。
+Loop Engine 只负责将运行过程记录到当前 workflow 运行目录的 `runs/` 下，不负责决定最终产物写入位置。默认运行目录是 `.storyc`，workflow 可以通过 `GoalContext.RuntimeDir` 覆盖，例如 `waterfall` 使用 `.waterfall`。
 
 `runs/` 用于调试、审查、回放和问题定位，能够完整追踪每一轮 Goal、Draft、Evaluation 和 Loop Decision 的变化过程。
 
@@ -439,7 +439,7 @@ review.md
 conflict_report.md
 ```
 
-所有 Agent 输出默认写入对应阶段目录或 `.storyc/runs/` 中，作为可追溯的工作记录。
+所有 Agent 输出默认写入对应阶段目录或当前 workflow 运行目录的 `runs/` 中，作为可追溯的工作记录。
 
 不推荐将 Agent 的语义分析结果全部转换为复杂结构体，因为这会降低可读性，并增加 Prompt 与代码之间的耦合。
 
@@ -525,5 +525,5 @@ Loop:
 3. 大量业务约束放入 prompt，不塞进结构体参数。
 4. 中间产物优先 Markdown，方便开发者检查。
 5. JSON 只用于程序化索引、状态判断和最终稳定输出。
-6. 所有 round 输出写入 `.storyc/runs/`，正式阶段产物写入 `.storyc/stageN/`。
+6. 所有 round 输出写入当前 workflow 运行目录的 `runs/`，正式阶段产物写入对应 workflow 的阶段目录。
 7. Loop 决策必须允许 `ask_user`，无法自动解决的问题进入 grill-to。

@@ -552,8 +552,8 @@ func TestEnginePromptsIncludeStorycAgentContext(t *testing.T) {
 		if !strings.Contains(prompt, "你是 storyc 工程当前流程中的 Agent") {
 			t.Fatalf("prompt missing storyc agent context:\n%s", prompt)
 		}
-		if !strings.Contains(prompt, ".storyc 是 storyc 程序的输出与运行记录目录") {
-			t.Fatalf("prompt missing .storyc output context:\n%s", prompt)
+		if !strings.Contains(prompt, "当前 workflow 运行目录用于保存阶段产物") {
+			t.Fatalf("prompt missing workflow runtime dir context:\n%s", prompt)
 		}
 	}
 }

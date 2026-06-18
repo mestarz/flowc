@@ -10,6 +10,7 @@ type Goal interface {
 type GoalContext struct {
 	ProjectDir string
 	WorkDir    string
+	RuntimeDir string
 	OutputDir  string
 	Artifact   ArtifactSpec
 	RunID      string

@@ -86,7 +86,7 @@ func (e Engine) Run(ctx context.Context, req RunRequest) (*RunResult, error) {
 			return nil, err
 		}
 		prompt := e.goalPrompt(req.Goal, goalCtx, result.Iterations)
-		roundDir := filepath.Join(goalCtx.WorkDir, ".storyc", "runs", req.WorkflowID, fmt.Sprintf("round_%03d", attempt))
+		roundDir := filepath.Join(goalCtx.WorkDir, goalCtx.RuntimeDir, "runs", req.WorkflowID, fmt.Sprintf("round_%03d", attempt))
 		if err := os.MkdirAll(roundDir, 0o755); err != nil {
 			return nil, err
 		}
@@ -295,6 +295,7 @@ func (e Engine) runEvaluation(ctx context.Context, req RunRequest, goalCtx GoalC
 		GoalName:        req.Goal.Name(),
 		GoalPrompt:      prompt,
 		WorkDir:         goalCtx.WorkDir,
+		RuntimeDir:      goalCtx.RuntimeDir,
 		OutputDir:       goalCtx.OutputDir,
 		Artifact:        goalCtx.Artifact,
 		RunID:           goalCtx.RunID,
@@ -344,7 +345,7 @@ func (e Engine) runDecision(ctx context.Context, req RunRequest, prompt string, 
 		decisionAgent = e.Agent
 	}
 	decisionTask, err := decisionAgent.Run(ctx, agent.TaskRequest{
-		Prompt:    storycAgentPrompt(agentPromptContext{WorkDir: req.Context.WorkDir, OutputDir: req.Context.OutputDir, RunID: req.Context.RunID, WorkflowID: req.WorkflowID, AgentRecordDir: req.Context.AgentRecordDir, AgentRecordPath: agentRecordPath(req.Context.AgentRecordDir, req.WorkflowID, len(result.Iterations)+1, "decision"), AgentRole: "decision"}) + decisionPrompt(LoopContext{GoalName: req.Goal.Name(), GoalPrompt: prompt, EvaluationResult: evaluation, History: result.Iterations, DeveloperAnswer: developerAnswer}),
+		Prompt:    storycAgentPrompt(agentPromptContext{WorkDir: req.Context.WorkDir, RuntimeDir: req.Context.RuntimeDir, OutputDir: req.Context.OutputDir, RunID: req.Context.RunID, WorkflowID: req.WorkflowID, AgentRecordDir: req.Context.AgentRecordDir, AgentRecordPath: agentRecordPath(req.Context.AgentRecordDir, req.WorkflowID, len(result.Iterations)+1, "decision"), AgentRole: "decision"}) + decisionPrompt(LoopContext{GoalName: req.Goal.Name(), GoalPrompt: prompt, EvaluationResult: evaluation, History: result.Iterations, DeveloperAnswer: developerAnswer}),
 		SessionID: result.DecisionSessionID,
 		WorkDir:   req.Context.WorkDir,
 		Model:     e.Model,
@@ -368,7 +369,7 @@ func (e Engine) runDecision(ctx context.Context, req RunRequest, prompt string, 
 }
 
 func (e Engine) evaluationPrompt(evaluation Evaluation, ctx EvaluationContext) string {
-	prompt := storycAgentPrompt(agentPromptContext{WorkDir: ctx.WorkDir, OutputDir: ctx.OutputDir, RunID: ctx.RunID, WorkflowID: ctx.WorkflowID, AgentRecordDir: ctx.AgentRecordDir, AgentRecordPath: ctx.AgentRecordPath, AgentRole: ctx.AgentRole}) + evaluation.BuildPrompt(ctx)
+	prompt := storycAgentPrompt(agentPromptContext{WorkDir: ctx.WorkDir, RuntimeDir: ctx.RuntimeDir, OutputDir: ctx.OutputDir, RunID: ctx.RunID, WorkflowID: ctx.WorkflowID, AgentRecordDir: ctx.AgentRecordDir, AgentRecordPath: ctx.AgentRecordPath, AgentRole: ctx.AgentRole}) + evaluation.BuildPrompt(ctx)
 	if !e.AskUser {
 		return prompt
 	}
@@ -376,11 +377,12 @@ func (e Engine) evaluationPrompt(evaluation Evaluation, ctx EvaluationContext) s
 }
 
 func (e Engine) goalPrompt(goal Goal, ctx GoalContext, history []Iteration) string {
-	return storycAgentPrompt(agentPromptContext{WorkDir: ctx.WorkDir, OutputDir: ctx.OutputDir, RunID: ctx.RunID, WorkflowID: ctx.WorkflowID, AgentRecordDir: ctx.AgentRecordDir, AgentRecordPath: ctx.AgentRecordPath, AgentRole: ctx.AgentRole}) + revisionGoalContext(ctx, history) + goal.BuildPrompt(ctx)
+	return storycAgentPrompt(agentPromptContext{WorkDir: ctx.WorkDir, RuntimeDir: ctx.RuntimeDir, OutputDir: ctx.OutputDir, RunID: ctx.RunID, WorkflowID: ctx.WorkflowID, AgentRecordDir: ctx.AgentRecordDir, AgentRecordPath: ctx.AgentRecordPath, AgentRole: ctx.AgentRole}) + revisionGoalContext(ctx, history) + goal.BuildPrompt(ctx)
 }
 
 type agentPromptContext struct {
 	WorkDir         string
+	RuntimeDir      string
 	OutputDir       string
 	RunID           string
 	WorkflowID      string
@@ -393,31 +395,35 @@ func storycAgentPrompt(ctx agentPromptContext) string {
 	return fmt.Sprintf(`storyc 运行上下文：
 - 你是 storyc 工程当前流程中的 Agent，正在由 storyc CLI 调度执行。
 - 当前工作目录：%s
+- 当前 workflow 运行目录：%s
 - 当前输出目录：%s
 - 本次程序执行 run_id：%s
 - 当前 workflow_id：%s
 - 当前 Agent 角色：%s
 - 本次程序执行记录目录：%s
 - 当前 Agent 执行记录文件：%s
-- .storyc 是 storyc 程序的输出与运行记录目录，用于保存阶段产物、验证记录和 loop 过程；不要把 .storyc 当作用户原始输入目录，也不要把 .storyc/runs 中的过程文件当作待总结的业务素材。
+- 当前 workflow 运行目录用于保存阶段产物、验证记录和 loop 过程；不要把它当作用户原始输入目录，也不要把其中 runs/ 的过程文件当作待总结的业务素材。
 - 如果当前任务是 Goal 生成或修正，才以本轮 Goal 指定的输出目录和目标文件为准。
 - 可以读取本次程序执行记录目录中的既有 Markdown，了解同一 run_id 下之前 Agent 的执行摘要。
 - 当前 Agent 执行结束前，必须向“当前 Agent 执行记录文件”写入一份简短 Markdown 总结，记录 run_id、workflow_id、Agent 角色、完成内容、关键产物、验证/决策结果和后续提示。
 - 执行记录只写摘要，不复制大段业务产物正文，不替代正式阶段产物。
 
-`, ctx.WorkDir, ctx.OutputDir, ctx.RunID, ctx.WorkflowID, ctx.AgentRole, ctx.AgentRecordDir, ctx.AgentRecordPath)
+`, ctx.WorkDir, ctx.RuntimeDir, ctx.OutputDir, ctx.RunID, ctx.WorkflowID, ctx.AgentRole, ctx.AgentRecordDir, ctx.AgentRecordPath)
 }
 
 func prepareRunContext(ctx GoalContext) GoalContext {
 	if ctx.RunID == "" {
 		ctx.RunID = NewRunID()
 	}
+	if ctx.RuntimeDir == "" {
+		ctx.RuntimeDir = ".storyc"
+	}
 	if ctx.AgentRecordDir == "" {
 		workDir := ctx.WorkDir
 		if workDir == "" {
 			workDir = "."
 		}
-		ctx.AgentRecordDir = filepath.Join(workDir, ".storyc", "agent_records", ctx.RunID)
+		ctx.AgentRecordDir = filepath.Join(workDir, ctx.RuntimeDir, "agent_records", ctx.RunID)
 	}
 	return ctx
 }

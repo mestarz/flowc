@@ -69,6 +69,9 @@ func (a waterfallCmdAgent) Run(ctx context.Context, req agent.TaskRequest) (*age
 	if strings.Contains(req.Prompt, "审查瀑布模型") {
 		return &agent.TaskResult{LastMessage: "RESULT: pass"}, nil
 	}
+	if strings.Contains(req.Prompt, "请基于 Goal、审查结果和历史轮次决定下一步循环动作") {
+		return &agent.TaskResult{LastMessage: "DECISION: done"}, nil
+	}
 	files := map[string]string{
 		filepath.Join("stage1", "requirements"):   "requirements.md",
 		filepath.Join("stage2", "design"):         "design.md",
@@ -181,7 +184,7 @@ func TestWaterfallWorkflowRunsFromCLI(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(stdout.String(), filepath.Join(".storyc", "waterfall", "stage6", "delivery", "delivery.md")) {
+	if !strings.Contains(stdout.String(), filepath.Join(".waterfall", "stage6", "delivery", "delivery.md")) {
 		t.Fatalf("stdout missing final artifact:\n%s", stdout.String())
 	}
 	if strings.Join(stages, ",") != "stage1,stage2,stage3,stage4,stage5,stage6" {

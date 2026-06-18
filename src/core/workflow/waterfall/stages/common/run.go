@@ -25,7 +25,7 @@ func Run(ctx context.Context, definition Definition, req Request) (*Result, erro
 		workDir = current
 	}
 
-	stageDir := filepath.Join(workDir, ".storyc", "waterfall", definition.StageID)
+	stageDir := filepath.Join(workDir, ".waterfall", definition.StageID)
 	outputDir := filepath.Join(stageDir, definition.OutputSubdir)
 	if err := os.MkdirAll(outputDir, 0o755); err != nil {
 		return nil, err
@@ -45,6 +45,7 @@ func Run(ctx context.Context, definition Definition, req Request) (*Result, erro
 		Context: loop.GoalContext{
 			ProjectDir: workDir,
 			WorkDir:    workDir,
+			RuntimeDir: ".waterfall",
 			OutputDir:  outputDir,
 			RunID:      req.RunID,
 			Artifact: loop.ArtifactSpec{

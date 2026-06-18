@@ -18,6 +18,7 @@ type EvaluationContext struct {
 	GoalName   string
 	GoalPrompt string
 	WorkDir    string
+	RuntimeDir string
 	OutputDir  string
 	Artifact   ArtifactSpec
 	RunID      string

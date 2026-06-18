@@ -43,15 +43,22 @@ storyc --workflow waterfall --start-stage stage6
 产物目录：
 
 ```text
-.storyc/waterfall/stage1/requirements/requirements.md
-.storyc/waterfall/stage2/design/design.md
-.storyc/waterfall/stage3/task_plan/task_plan.md
-.storyc/waterfall/stage4/implementation/implementation.md
-.storyc/waterfall/stage5/verification/verification.md
-.storyc/waterfall/stage6/delivery/delivery.md
+.waterfall/stage1/requirements/requirements.md
+.waterfall/stage2/design/design.md
+.waterfall/stage3/task_plan/task_plan.md
+.waterfall/stage4/implementation/implementation.md
+.waterfall/stage5/verification/verification.md
+.waterfall/stage6/delivery/delivery.md
 ```
 
 Stage 6 的 `delivery.md` 是 workflow 最终产物。
+
+loop 过程记录和 Agent 执行记录同样归入 `.waterfall/`：
+
+```text
+.waterfall/runs/
+.waterfall/agent_records/<run_id>/
+```
 
 ## 5. 执行边界
 
@@ -67,7 +74,7 @@ workflow 负责：
 Stage 负责：
 
 - 生成和验证本阶段 Markdown 产物。
-- 维护 `.storyc/waterfall/stageX/` 产物目录。
+- 维护 `.waterfall/stageX/` 产物目录。
 - 通过 `core/loop.Engine` 执行单阶段循环。
 
 workflow 不解析 Stage 产物内容，不跨阶段改写业务数据结构。

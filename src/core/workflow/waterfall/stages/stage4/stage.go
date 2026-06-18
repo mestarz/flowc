@@ -23,9 +23,9 @@ func definition() common.Definition {
 		ArtifactName: "实现记录",
 		ArtifactFile: "implementation.md",
 		InputPaths: []string{
-			".storyc/waterfall/stage1/requirements/requirements.md",
-			".storyc/waterfall/stage2/design/design.md",
-			".storyc/waterfall/stage3/task_plan/task_plan.md",
+			".waterfall/stage1/requirements/requirements.md",
+			".waterfall/stage2/design/design.md",
+			".waterfall/stage3/task_plan/task_plan.md",
 		},
 		Instructions: []string{
 			"先读取任务拆解，再按顺序修改源码。",

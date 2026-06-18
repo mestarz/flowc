@@ -17,6 +17,9 @@ func (a fakeWaterfallAgent) Run(ctx context.Context, req agent.TaskRequest) (*ag
 	if strings.Contains(req.Prompt, "审查瀑布模型") {
 		return &agent.TaskResult{LastMessage: "RESULT: pass"}, nil
 	}
+	if strings.Contains(req.Prompt, "请基于 Goal、审查结果和历史轮次决定下一步循环动作") {
+		return &agent.TaskResult{LastMessage: "DECISION: done"}, nil
+	}
 	files := map[string]string{
 		filepath.Join("stage1", "requirements"):   "requirements.md",
 		filepath.Join("stage2", "design"):         "design.md",
@@ -64,6 +67,7 @@ func TestRunExecutesWaterfallControlFlow(t *testing.T) {
 		t.Fatalf("stages = %#v", stages)
 	}
 	assertWaterfallFileContains(t, result.Stage6.ArtifactPath, "delivery.md")
+	assertWaterfallFileContains(t, filepath.Join(dir, ".waterfall", "runs", "waterfall_stage6_delivery", "round_001", "loop_decision.md"), "DECISION: done")
 	if result.FinalArtifact != result.Stage6.ArtifactPath {
 		t.Fatalf("final artifact = %q, want %q", result.FinalArtifact, result.Stage6.ArtifactPath)
 	}

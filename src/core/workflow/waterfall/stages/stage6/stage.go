@@ -23,11 +23,11 @@ func definition() common.Definition {
 		ArtifactName: "交付说明",
 		ArtifactFile: "delivery.md",
 		InputPaths: []string{
-			".storyc/waterfall/stage1/requirements/requirements.md",
-			".storyc/waterfall/stage2/design/design.md",
-			".storyc/waterfall/stage3/task_plan/task_plan.md",
-			".storyc/waterfall/stage4/implementation/implementation.md",
-			".storyc/waterfall/stage5/verification/verification.md",
+			".waterfall/stage1/requirements/requirements.md",
+			".waterfall/stage2/design/design.md",
+			".waterfall/stage3/task_plan/task_plan.md",
+			".waterfall/stage4/implementation/implementation.md",
+			".waterfall/stage5/verification/verification.md",
 		},
 		Instructions: []string{
 			"汇总本次修改背景、目标、实现内容、修改文件清单和验证结果。",

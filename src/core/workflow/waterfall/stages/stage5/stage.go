@@ -23,8 +23,8 @@ func definition() common.Definition {
 		ArtifactName: "验证报告",
 		ArtifactFile: "verification.md",
 		InputPaths: []string{
-			".storyc/waterfall/stage1/requirements/requirements.md",
-			".storyc/waterfall/stage4/implementation/implementation.md",
+			".waterfall/stage1/requirements/requirements.md",
+			".waterfall/stage4/implementation/implementation.md",
 		},
 		Instructions: []string{
 			"根据项目类型选择必要的格式检查、类型检查、单测或构建命令。",
