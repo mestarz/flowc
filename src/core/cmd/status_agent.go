@@ -84,9 +84,11 @@ func agentTaskName(prompt string) string {
 		return "evaluation"
 	case strings.Contains(prompt, "Stage 1 材料整理 Agent"):
 		return "material-pack"
-	case strings.Contains(prompt, "Stage 2 蓝图生成 Agent"):
+	case strings.Contains(prompt, "Stage 2 故事结构规划 Agent"):
+		return "story-structure"
+	case strings.Contains(prompt, "Stage 3 蓝图生成 Agent"):
 		return "blueprint"
-	case strings.Contains(prompt, "Stage 3 事件图生成 Agent"):
+	case strings.Contains(prompt, "Stage 4 事件图生成 Agent"):
 		return "event-graph"
 	case strings.Contains(prompt, "开发者自定义验证目标"):
 		return "custom-evaluation"

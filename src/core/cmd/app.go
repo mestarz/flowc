@@ -78,11 +78,22 @@ func (a *App) Run(args []string) error {
 }
 
 func (a *App) printUsage() {
-	fmt.Fprintln(a.stdout(), "usage: flowc [--agent codex] [--model <模型>] [-ask] --workflow storyc [--start-stage stage1|stage2|stage3] --source <source...>")
-	fmt.Fprintln(a.stdout(), "       flowc [--agent codex] [--model <模型>] [-ask] --workflow storyc --start-stage stage2|stage3")
-	fmt.Fprintln(a.stdout(), "       flowc [--agent codex] [--model <模型>] [-ask] --workflow waterfall [--start-stage stage1|stage2|stage3|stage4|stage5|stage6] --source <source...>")
-	fmt.Fprintln(a.stdout(), "       flowc [--agent codex] [--model <模型>] [-ask] --workflow waterfall --start-stage stage2|stage3|stage4|stage5|stage6")
+	fmt.Fprintf(a.stdout(), "usage: flowc [--agent codex] [--model <模型>] [-ask] --workflow storyc [--start-stage %s] --source <source...>\n", joinStages(storyworkflow.StageIDs()))
+	fmt.Fprintf(a.stdout(), "       flowc [--agent codex] [--model <模型>] [-ask] --workflow storyc --start-stage %s\n", joinRestartStages(storyworkflow.StageIDs()))
+	fmt.Fprintf(a.stdout(), "       flowc [--agent codex] [--model <模型>] [-ask] --workflow waterfall [--start-stage %s] --source <source...>\n", joinStages(waterfallworkflow.StageIDs()))
+	fmt.Fprintf(a.stdout(), "       flowc [--agent codex] [--model <模型>] [-ask] --workflow waterfall --start-stage %s\n", joinRestartStages(waterfallworkflow.StageIDs()))
 	fmt.Fprintln(a.stdout(), "       flowc [--agent codex] [--model <模型>] [-ask] --goal <目标> --validation <验证目标>")
+}
+
+func joinStages(stages []string) string {
+	return strings.Join(stages, "|")
+}
+
+func joinRestartStages(stages []string) string {
+	if len(stages) <= 1 {
+		return ""
+	}
+	return strings.Join(stages[1:], "|")
 }
 
 func (a *App) runStoryWorkflow(config cliConfig) error {
@@ -90,11 +101,7 @@ func (a *App) runStoryWorkflow(config cliConfig) error {
 	if err != nil {
 		return err
 	}
-	a.setStageNames(map[string]string{
-		"stage1": "材料整理",
-		"stage2": "叙事蓝图",
-		"stage3": "事件图生成",
-	})
+	a.setStageNames(storyworkflow.StageDisplayNames())
 	result, err := storyworkflow.Run(context.Background(), storyworkflow.Request{
 		WorkDir:    workDir,
 		Sources:    config.Sources,
@@ -119,14 +126,7 @@ func (a *App) runWaterfallWorkflow(config cliConfig) error {
 	if err != nil {
 		return err
 	}
-	a.setStageNames(map[string]string{
-		"stage1": "需求整理",
-		"stage2": "方案设计",
-		"stage3": "任务拆分",
-		"stage4": "代码实现",
-		"stage5": "验证检查",
-		"stage6": "交付整理",
-	})
+	a.setStageNames(waterfallworkflow.StageDisplayNames())
 	result, err := waterfallworkflow.Run(context.Background(), waterfallworkflow.Request{
 		WorkDir:    workDir,
 		Sources:    config.Sources,

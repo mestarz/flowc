@@ -81,7 +81,7 @@ func TestParseArgsSupportsStartStage(t *testing.T) {
 }
 
 func TestParseArgsRejectsInvalidStartStage(t *testing.T) {
-	_, ok := parseArgs([]string{"--workflow", "storyc", "--start-stage", "stage4"})
+	_, ok := parseArgs([]string{"--workflow", "storyc", "--start-stage", "stage5"})
 	if ok {
 		t.Fatal("parse succeeded, want failure")
 	}

@@ -1,4 +1,4 @@
-package stage3
+package stage4
 
 import (
 	"bytes"
@@ -195,7 +195,7 @@ func indentIfKey(key string) int {
 
 func validationReport(groups []EventGroup, review *EventReview) string {
 	var builder strings.Builder
-	builder.WriteString("# Stage 3 Validation Report\n\n")
+	builder.WriteString("# Stage 4 Validation Report\n\n")
 	builder.WriteString(fmt.Sprintf("- eventGroups: %d\n", len(groups)))
 	builder.WriteString(fmt.Sprintf("- eventNodes: %d\n", countEventNodes(groups)))
 	builder.WriteString(fmt.Sprintf("- findings: %d\n", len(review.Findings)))
@@ -216,7 +216,7 @@ func validationReport(groups []EventGroup, review *EventReview) string {
 
 func branchEvidenceReport(groups []EventGroup) string {
 	var builder strings.Builder
-	builder.WriteString("# Stage 3 Branch Evidence Report\n\n")
+	builder.WriteString("# Stage 4 Branch Evidence Report\n\n")
 	for _, group := range groups {
 		builder.WriteString("## ")
 		builder.WriteString(group.ID)
@@ -266,7 +266,7 @@ func enabledOutcomeNames(outcomes NodeOutcomes) string {
 
 func decisionLog(decisions []Decision) string {
 	var builder strings.Builder
-	builder.WriteString("# Stage 3 Decision Log\n\n")
+	builder.WriteString("# Stage 4 Decision Log\n\n")
 	builder.WriteString("更新时间: ")
 	builder.WriteString(time.Now().Format(time.RFC3339))
 	builder.WriteString("\n\n")

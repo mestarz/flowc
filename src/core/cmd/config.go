@@ -1,5 +1,10 @@
 package cmd
 
+import (
+	storyworkflow "flowc/core/workflow/storyc"
+	waterfallworkflow "flowc/core/workflow/waterfall"
+)
+
 const defaultModel = "gpt-5.4-mini"
 
 type cliConfig struct {
@@ -88,9 +93,21 @@ func validWorkflow(config cliConfig) bool {
 func validWorkflowStartStage(config cliConfig) bool {
 	switch config.Workflow {
 	case "storyc":
-		return config.StartStage == "" || config.StartStage == "stage1" || config.StartStage == "stage2" || config.StartStage == "stage3"
+		return validStartStage(config.StartStage, storyworkflow.StageIDs())
 	case "waterfall":
-		return config.StartStage == "" || config.StartStage == "stage1" || config.StartStage == "stage2" || config.StartStage == "stage3" || config.StartStage == "stage4" || config.StartStage == "stage5" || config.StartStage == "stage6"
+		return validStartStage(config.StartStage, waterfallworkflow.StageIDs())
+	}
+	return false
+}
+
+func validStartStage(stage string, stages []string) bool {
+	if stage == "" {
+		return true
+	}
+	for _, candidate := range stages {
+		if stage == candidate {
+			return true
+		}
 	}
 	return false
 }

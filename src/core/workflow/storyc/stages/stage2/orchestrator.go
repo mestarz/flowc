@@ -11,7 +11,7 @@ import (
 
 var errMissingAgent = errors.New("stage2 agent is required")
 
-// Run 执行 Stage 2，基于 Stage 1 SMP 生成 Narrative Blueprint。
+// Run 执行 Stage 2，基于 Stage 1 SMP 生成故事结构规划。
 func Run(ctx context.Context, req Request) (*Result, error) {
 	if req.Agent == nil {
 		return nil, errMissingAgent
@@ -32,21 +32,21 @@ func Run(ctx context.Context, req Request) (*Result, error) {
 	}
 
 	engine := loop.Engine{Agent: req.Agent, Model: req.Model, MaxIteration: req.MaxIteration, UserInput: req.UserInput, AskUser: req.Ask}
-	artifactPath := filepath.Join(dirs["blueprints"], "narrative_blueprint.md")
+	artifactPath := filepath.Join(dirs["structure"], "story_structure_plan.md")
 	_, err := engine.Run(ctx, loop.RunRequest{
-		Goal:       BlueprintGoal{Goal: req.Goal},
-		Evaluation: BlueprintEvaluation{},
+		Goal:       StoryStructureGoal{},
+		Evaluation: StoryStructureEvaluation{},
 		WorkflowID: WorkflowID,
 		Context: loop.GoalContext{
 			ProjectDir: workDir,
 			WorkDir:    workDir,
 			RuntimeDir: ".storyc",
-			OutputDir:  dirs["blueprints"],
+			OutputDir:  dirs["structure"],
 			RunID:      req.RunID,
 			Artifact: loop.ArtifactSpec{
 				Path:   artifactPath,
 				Format: "markdown",
-				Name:   "Narrative Blueprint",
+				Name:   "Story Structure Plan",
 			},
 		},
 	})
@@ -59,18 +59,17 @@ func Run(ctx context.Context, req Request) (*Result, error) {
 
 	return &Result{
 		StageDir:               filepath.Join(workDir, ".storyc", "stage2"),
-		NarrativeBlueprintPath: artifactPath,
+		StoryStructurePlanPath: artifactPath,
 	}, nil
 }
 
 func stageDirs(workDir string) map[string]string {
 	base := filepath.Join(workDir, ".storyc", "stage2")
 	return map[string]string{
-		"base":       base,
-		"blueprints": filepath.Join(base, "blueprints"),
-		"events":     filepath.Join(base, "blueprints", "events"),
-		"questions":  filepath.Join(base, "questions"),
-		"decisions":  filepath.Join(base, "decisions"),
+		"base":      base,
+		"structure": filepath.Join(base, "structure"),
+		"questions": filepath.Join(base, "questions"),
+		"decisions": filepath.Join(base, "decisions"),
 	}
 }
 

@@ -129,7 +129,7 @@ RESULT: failed
 .storyc/stage1/decisions/decision_log.md
 ```
 
-Markdown 材料包目录继续作为 Stage 2 的主要阅读入口。
+Markdown 材料包目录继续作为 Stage 2 的主要阅读入口，并作为 Stage 3 蓝图生成的事实来源。
 
 ## 边界约束
 

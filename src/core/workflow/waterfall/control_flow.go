@@ -57,6 +57,28 @@ func WaterfallControlFlow() ControlFlow {
 	}
 }
 
+// StageIDs 返回 waterfall 当前可续跑阶段列表。
+func StageIDs() []string {
+	flow := WaterfallControlFlow()
+	ids := make([]string, 0, len(flow.Stages))
+	for _, stage := range flow.Stages {
+		ids = append(ids, string(stage))
+	}
+	return ids
+}
+
+// StageDisplayNames 返回 waterfall 阶段展示名称。
+func StageDisplayNames() map[string]string {
+	return map[string]string{
+		string(StageRequirements):   "需求整理",
+		string(StageDesign):         "方案设计",
+		string(StageTaskPlan):       "任务拆分",
+		string(StageImplementation): "代码实现",
+		string(StageVerification):   "验证检查",
+		string(StageDelivery):       "交付整理",
+	}
+}
+
 // Request 描述一次瀑布编码控制流执行。
 type Request struct {
 	WorkDir      string

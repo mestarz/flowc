@@ -2,47 +2,42 @@ package stage2
 
 import "flowc/core/loop"
 
-// BlueprintEvaluation 定义 Stage 2 的审查规则。
-type BlueprintEvaluation struct{}
+// StoryStructureEvaluation 定义 Stage 2 的审查规则。
+type StoryStructureEvaluation struct{}
 
-func (e BlueprintEvaluation) Name() string {
-	return "Stage 2 Blueprint Evaluation"
+func (e StoryStructureEvaluation) Name() string {
+	return "Stage 2 Story Structure Evaluation"
 }
 
-func (e BlueprintEvaluation) BuildPrompt(ctx loop.EvaluationContext) string {
-	return `请审查 Stage 2 Narrative Blueprint 是否满足目标。
+func (e StoryStructureEvaluation) BuildPrompt(ctx loop.EvaluationContext) string {
+	return `请审查 Stage 2 Story Structure Plan 是否满足目标。
 
 检查重点：
-- 输出是否是蓝图 Markdown 文档集合，而不是 JSON 图结构或 Stage 3 事件节点清单。
-- narrative_blueprint.md 是否只是总览、阅读入口和事件索引，没有把所有事件正文合并在一个文件里。
-- 每个蓝图事件是否都有独立 Markdown 文档，且文档路径能从 narrative_blueprint.md 的事件索引找到。
-- 每个蓝图事件是否描述大事件范围，而不是细碎事件节点。
-- 每个蓝图事件是否写清参与者、核心冲突、必出内容、禁出内容、成功/部分成功/失败走向。
-- 每个蓝图事件是否写清事件关联：发生在什么事件之后、触发条件是什么；独立浮动事件是否明确标记 floating_event 并写清可插入条件。
-- 事件之间的前后关系是否清晰，是否存在循环依赖、跳跃、缺少前置条件、同一结果指向矛盾等问题。
-- 如果 Stage 1 存在 events/event_timeline.md，蓝图是否尊重其中的必然先后关系，并保留可并行/可错开事件的浮动空间。
-- 单个事件文档是否完备：scope、entry、participants、coreConflict、mustReveal、mustNotReveal、mustHappen、mustNotHappen、successCriteria、failureBranches、stage3Guidance、evidence 是否缺失关键信息。
-- 文档语言是否符合逻辑：是否存在自相矛盾、因果不成立、时间顺序不可能、角色行为不符合已知设定、概念前后用词不一致的问题。
-- failureBranches 是否描述失败原因和后续影响，而不是只写出口。
-- stage3Guidance 是否能指导 Stage 3 拆成单入单出或单入多出的自闭环事件组，但没有直接替 Stage 3 生成事件节点。
+- story_structure_plan.md 是否已写入输出目录。
+- 输出是否是 Markdown 结构规划，而不是 JSON、蓝图事件文档、Stage 4 事件节点或代码。
+- 是否选择了 1 个主结构，并只选择 1 到 2 个辅助结构镜头。
+- 主结构选择理由是否来自 Stage 1 稳定材料，而不是套用理论模板。
+- 是否写清主题、故事前提、主角欲望、核心对抗、道德或价值冲突。
+- 是否把已有材料映射到结构阶段，并标出结构缺口。
+- 扩展结构镜头是否服务于主题、冲突、张力或信息揭示，而不是堆砌术语。
+- 张力曲线是否有铺垫、升级、反转、危机、高潮、释放和余波。
+- 信息揭示计划是否写清必须揭示、必须隐藏和可以延后揭示的内容。
+- 给蓝图阶段的约束是否可执行，且没有直接生成蓝图事件正文。
 - 关键结论是否能从 Stage 1 稳定材料中找到证据。
-- 蓝图之间的前后关系是否符合剧情逻辑。
-- 是否忠实于 Stage 1 稳定材料包。
-- 检查证据时只能读取实际存在的材料文件；events/ 目录可能为空，不要根据蓝图标题猜测同名事件文件。
-- 是否错误生成了 Stage 3 事件节点或代码。
+- 证据不足或需要开发者确认的内容是否进入开放问题。
 
 请用 Markdown 输出审查结论，并在末尾给出机器可读结果：
 RESULT: pass 或 RESULT: needs_revision 或 RESULT: ask_user 或 RESULT: failed
 `
 }
 
-func (e BlueprintEvaluation) Metrics() []loop.ValidationMetric {
+func (e StoryStructureEvaluation) Metrics() []loop.ValidationMetric {
 	return []loop.ValidationMetric{
-		{Name: "文档拆分", Description: "总览只做索引，每个蓝图事件都有独立 Markdown 文档"},
-		{Name: "事件关联", Description: "事件前置关系、触发条件和浮动事件插入条件表达清晰且无矛盾"},
-		{Name: "时间线继承", Description: "尊重 Stage 1 event_timeline.md 的必然先后与可浮动关系"},
-		{Name: "事件完备", Description: "每个事件的大事件范围、参与者、冲突、必出禁出和分支走向完整"},
-		{Name: "逻辑语言", Description: "文档语言没有自相矛盾、因果不成立或时间顺序错误"},
-		{Name: "证据链", Description: "蓝图关键结论可追溯到 Stage 1 稳定材料"},
+		{Name: "结构选择", Description: "选择一个主结构和少量辅助结构镜头，理由来自材料"},
+		{Name: "结构映射", Description: "已有材料能映射到结构阶段，并标出缺口"},
+		{Name: "主题冲突", Description: "主题、前提、欲望、对抗和价值冲突表达清晰"},
+		{Name: "张力曲线", Description: "铺垫、升级、反转、危机、高潮和余波递进成立"},
+		{Name: "信息揭示", Description: "揭示、隐藏和延后揭示边界清晰"},
+		{Name: "蓝图约束", Description: "能指导后续蓝图生成，但没有越界生成蓝图事件"},
 	}
 }

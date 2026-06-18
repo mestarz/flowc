@@ -30,12 +30,14 @@ flowc [--agent codex] [--model <模型>] [-ask] --goal <目标> --validation <�
 ```text
 stage1 material pack
   ↓
-stage2 blueprint
+stage2 story structure
   ↓
-stage3 event draft
+stage3 blueprint
+  ↓
+stage4 event draft
 ```
 
-Stage 2 的蓝图目标由 workflow 内置，不再从 CLI 接收主线目标参数。
+Stage 3 的蓝图目标由 workflow 内置，不再从 CLI 接收主线目标参数。storyc 的阶段列表和阶段展示名由 `core/workflow/storyc` 暴露，CLI 不硬编码 storyc 阶段数量。
 
 `waterfall` 控制流按固定顺序执行：
 

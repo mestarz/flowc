@@ -10,11 +10,12 @@ import (
 	"flowc/core/workflow/storyc/stages/stage1"
 	"flowc/core/workflow/storyc/stages/stage2"
 	"flowc/core/workflow/storyc/stages/stage3"
+	"flowc/core/workflow/storyc/stages/stage4"
 )
 
 const WorkflowID = "storyc"
 
-const defaultBlueprintGoal = "基于 Stage 1 Story Material Pack 生成完整 Narrative Blueprint。"
+const defaultBlueprintGoal = "基于 Stage 1 Story Material Pack 和 Stage 2 Story Structure Plan 生成完整 Narrative Blueprint。"
 
 var errMissingAgentFactory = errors.New("storyc workflow agent factory is required")
 var errInvalidStartStage = errors.New("storyc workflow start stage is invalid")
@@ -27,8 +28,9 @@ type StageID string
 
 const (
 	StageMaterialPack StageID = "stage1"
-	StageBlueprint    StageID = "stage2"
-	StageEventDraft   StageID = "stage3"
+	StageStructure    StageID = "stage2"
+	StageBlueprint    StageID = "stage3"
+	StageEventDraft   StageID = "stage4"
 )
 
 // ControlFlow 描述一个由多个 Stage 顺序组成的控制流。
@@ -43,9 +45,30 @@ func StoryControlFlow() ControlFlow {
 		ID: WorkflowID,
 		Stages: []StageID{
 			StageMaterialPack,
+			StageStructure,
 			StageBlueprint,
 			StageEventDraft,
 		},
+	}
+}
+
+// StageIDs 返回 storyc 当前可续跑阶段列表。
+func StageIDs() []string {
+	flow := StoryControlFlow()
+	ids := make([]string, 0, len(flow.Stages))
+	for _, stage := range flow.Stages {
+		ids = append(ids, string(stage))
+	}
+	return ids
+}
+
+// StageDisplayNames 返回 storyc 阶段展示名称。
+func StageDisplayNames() map[string]string {
+	return map[string]string{
+		string(StageMaterialPack): "材料整理",
+		string(StageStructure):    "故事结构",
+		string(StageBlueprint):    "叙事蓝图",
+		string(StageEventDraft):   "事件图生成",
 	}
 }
 
@@ -69,12 +92,13 @@ type Result struct {
 	Stage1          *stage1.Result
 	Stage2          *stage2.Result
 	Stage3          *stage3.Result
+	Stage4          *stage4.Result
 	FinalArtifact   string
 	EventGroupsPath string
 	EventDraftsPath string
 }
 
-// Run 执行 storyc 默认控制流：Stage 1 -> Stage 2 -> Stage 3。
+// Run 执行 storyc 默认控制流：Stage 1 -> Stage 2 -> Stage 3 -> Stage 4。
 func Run(ctx context.Context, req Request) (*Result, error) {
 	return runControlFlow(ctx, StoryControlFlow(), req)
 }
@@ -128,8 +152,22 @@ func runControlFlow(ctx context.Context, flow ControlFlow, req Request) (*Result
 				return nil, err
 			}
 			result.Stage1 = stageResult
-		case StageBlueprint:
+		case StageStructure:
 			stageResult, err := stage2.Run(ctx, stage2.Request{
+				WorkDir:      workDir,
+				RunID:        runID,
+				Agent:        req.NewAgent(string(stage)),
+				Model:        req.Model,
+				MaxIteration: req.MaxIteration,
+				UserInput:    req.UserInput,
+				Ask:          req.Ask,
+			})
+			if err != nil {
+				return nil, err
+			}
+			result.Stage2 = stageResult
+		case StageBlueprint:
+			stageResult, err := stage3.Run(ctx, stage3.Request{
 				WorkDir:      workDir,
 				Goal:         defaultBlueprintGoal,
 				RunID:        runID,
@@ -142,9 +180,9 @@ func runControlFlow(ctx context.Context, flow ControlFlow, req Request) (*Result
 			if err != nil {
 				return nil, err
 			}
-			result.Stage2 = stageResult
+			result.Stage3 = stageResult
 		case StageEventDraft:
-			stageResult, err := stage3.Run(ctx, stage3.Request{
+			stageResult, err := stage4.Run(ctx, stage4.Request{
 				WorkDir:      workDir,
 				RunID:        runID,
 				Agent:        req.NewAgent(string(stage)),
@@ -156,7 +194,7 @@ func runControlFlow(ctx context.Context, flow ControlFlow, req Request) (*Result
 			if err != nil {
 				return nil, err
 			}
-			result.Stage3 = stageResult
+			result.Stage4 = stageResult
 			result.EventGroupsPath = stageResult.EventGroupsPath
 			result.EventDraftsPath = stageResult.EventDraftsPath
 			result.FinalArtifact = stageResult.EventGroupsPath
